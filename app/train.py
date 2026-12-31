@@ -46,8 +46,8 @@ def train(data):
 
     return {
         "model": model,
-        "numbers": {name: [float(X[name].min()), float(X[name].max())] for name in NUMBERS},
-        "choices": {name: sorted(X[name].unique()) for name in CHOICES},
+        "numbers": {name: [float(X_train[name].min()), float(X_train[name].max())] for name in NUMBERS},
+        "choices": {name: sorted(X_train[name].unique()) for name in CHOICES},
         "threshold": 10 / 60,
         "test_roc_auc": float(roc_auc_score(y_test, model.predict_proba(X_test)[:, 1])),
         "trained_on": date.today().isoformat(),

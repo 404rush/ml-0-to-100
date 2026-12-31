@@ -5,7 +5,7 @@ description: Turn the churn model into a small web app with input checks and tes
 
 # Project 9: From notebook to app
 
-[Open in Colab](https://colab.research.google.com/github/404rush/ml-0-to-100/blob/main/notebooks/09-churn-app.ipynb) · [Starter notebook](https://github.com/404rush/ml-0-to-100/blob/main/notebooks/09-churn-app.ipynb) · [Solution notebook](https://github.com/404rush/ml-0-to-100/blob/main/solutions/09-churn-app.ipynb) · [Finished app](https://github.com/404rush/ml-0-to-100/tree/main/app)
+[Open in Colab](https://colab.research.google.com/github/404rush/ml-0-to-100/blob/main/notebooks/09-churn-app.ipynb) · [Starter notebook](https://github.com/404rush/ml-0-to-100/blob/main/notebooks/09-churn-app.ipynb) · [Solution notebook](https://github.com/404rush/ml-0-to-100/blob/main/solutions/09-churn-app.ipynb) · [Solution as .py](https://github.com/404rush/ml-0-to-100/blob/main/solutions/09-churn-app.py) · [Finished app](https://github.com/404rush/ml-0-to-100/tree/main/app)
 
 | | |
 |---|---|
@@ -15,7 +15,7 @@ description: Turn the churn model into a small web app with input checks and tes
 | Time | 5 to 7 days, about an hour a day |
 | Before this | [Project 2](02-customer-churn.md) |
 
-A model in a notebook helps nobody but you. In this project it becomes a page that another person can use without knowing Python.
+In this project the model leaves the notebook and becomes a page that another person can use without knowing Python.
 
 Days 1 to 3 work in Colab. From Day 4 on you write normal Python files and start a program, so you need [Python on your computer](../start/setup-local.md). If you only have Colab, read Days 4 to 6 and use the finished app in the repo as a reference.
 
@@ -24,6 +24,8 @@ Days 1 to 3 work in Colab. From Day 4 on you write normal Python files and start
 ## Day 1: A smaller model
 
 The model from Project 2 uses 19 columns. Nobody fills in a form with 19 fields. So first find out how few will do.
+
+The eight columns below are a sensible first choice and not the only one. Most of them stood out in Project 2, and online security behaves much like tech support. `TotalCharges` is left out because it is roughly tenure times monthly charges.
 
 ```python
 import pandas as pd
@@ -54,6 +56,8 @@ PaperlessBilling               Yes            No             Yes
 ### Task 1.1: Is it good enough?
 
 Compare the ROC-AUC of logistic regression with all columns and with these eight. Use 5-fold cross-validation on a training part.
+
+Later steps use `X_train`, `X_test`, `y_train`, `y_test` (split as in Project 2) and the function `make_model(number_columns, choice_columns)`.
 
 <details markdown="1">
 <summary>Hint</summary>
@@ -125,6 +129,8 @@ Train the small model on `X_train`. Save a dictionary with:
 - `threshold`: 10 / 60, the voucher threshold from Project 2
 - `test_roc_auc`, and the scikit-learn version
 
+Later steps use the dictionary under the name `package`.
+
 <details markdown="1">
 <summary>Solution</summary>
 
@@ -179,6 +185,16 @@ There are three levels:
 | Contradiction | No internet, but online security "Yes" | Refuse |
 | Unusual | tenure of 200, the data ends at 72 | Predict and warn |
 
+You will test your functions with this customer:
+
+```python
+customer = {
+    "tenure": 2, "MonthlyCharges": 80.0, "Contract": "Month-to-month",
+    "InternetService": "Fiber optic", "OnlineSecurity": "No", "TechSupport": "No",
+    "PaymentMethod": "Electronic check", "PaperlessBilling": "Yes",
+}
+```
+
 ### Task 3.1: Write the check
 
 Write `check_input(customer, package)`. `customer` is a dictionary with the eight fields. Return two lists, `errors` and `warnings`.
@@ -225,12 +241,6 @@ def check_input(customer, package):
 
     return errors, warnings
 
-
-customer = {
-    "tenure": 2, "MonthlyCharges": 80.0, "Contract": "Month-to-month",
-    "InternetService": "Fiber optic", "OnlineSecurity": "No", "TechSupport": "No",
-    "PaymentMethod": "Electronic check", "PaperlessBilling": "Yes",
-}
 
 print(check_input(customer, package))
 print(check_input(customer | {"tenure": 200}, package))
@@ -286,11 +296,15 @@ print(predict(customer | {"tenure": 60, "Contract": "Two year"}, package))
 
 ## Day 4: From cells to files
 
-Now leave the notebook. Make a folder `churn-app` on your computer, open it in your editor, activate your virtual environment and install Streamlit:
+Now leave the notebook. Open a terminal in the `ml-0-to-100` folder and activate the environment as in [the setup](../start/setup-local.md#3-make-a-virtual-environment), so that `(.venv)` stands at the start of the line. Then install two more libraries and make a folder for the app:
 
 ```bash
-pip install streamlit pandas scikit-learn joblib pytest
+python -m pip install streamlit pytest
+mkdir churn-app
+cd churn-app
 ```
+
+The environment stays active when you change the folder. Open `churn-app` in your editor. If the editor asks for a Python interpreter, choose the one in `.venv`, one folder up.
 
 The app gets three files, each with one job:
 
@@ -300,7 +314,7 @@ The app gets three files, each with one job:
 | `predict.py` | Loads, checks, predicts | Used by the app and the tests |
 | `app.py` | Shows the page | All the time |
 
-The app never trains. The training code never shows a page. If you change how the page looks, the model cannot break.
+With this split, you can change how the page looks without any risk for the model, and you can train again without touching the page.
 
 ### Task 4.1: train.py and predict.py
 
@@ -359,8 +373,8 @@ def train(data):
 
     return {
         "model": model,
-        "numbers": {name: [float(X[name].min()), float(X[name].max())] for name in NUMBERS},
-        "choices": {name: sorted(X[name].unique()) for name in CHOICES},
+        "numbers": {name: [float(X_train[name].min()), float(X_train[name].max())] for name in NUMBERS},
+        "choices": {name: sorted(X_train[name].unique()) for name in CHOICES},
         "threshold": 10 / 60,
         "test_roc_auc": float(roc_auc_score(y_test, model.predict_proba(X_test)[:, 1])),
         "trained_on": date.today().isoformat(),
@@ -588,11 +602,13 @@ Run them with `pytest`.
 
 <!-- file: app/test_predict.py -->
 ```python
-"""Checks for predict.py. Run them with:  pytest"""
+"""Checks for predict.py. Run them with:  python -m pytest"""
 
 import pytest
 
 from predict import check_input, load_package, predict
+
+PACKAGE = load_package()
 
 GOOD_CUSTOMER = {
     "tenure": 2,
@@ -606,47 +622,43 @@ GOOD_CUSTOMER = {
 }
 
 
-@pytest.fixture(scope="module")
-def package():
-    return load_package()
-
-
-def test_probability_is_between_0_and_1(package):
-    result = predict(GOOD_CUSTOMER, package)
+def test_probability_is_between_0_and_1():
+    result = predict(GOOD_CUSTOMER, PACKAGE)
     assert 0 <= result["probability"] <= 1
 
 
-def test_long_contract_lowers_the_risk(package):
+def test_long_contract_lowers_the_risk():
     loyal = GOOD_CUSTOMER | {"tenure": 60, "Contract": "Two year"}
-    assert predict(loyal, package)["probability"] < predict(GOOD_CUSTOMER, package)["probability"]
+    assert predict(loyal, PACKAGE)["probability"] < predict(GOOD_CUSTOMER, PACKAGE)["probability"]
 
 
-@pytest.mark.parametrize("change", [
-    {"tenure": -1},
-    {"tenure": "five"},
-    {"MonthlyCharges": float("nan")},
-    {"Contract": "Weekly"},
-    {"InternetService": "No"},
-])
-def test_bad_input_is_refused(package, change):
-    with pytest.raises(ValueError):
-        predict(GOOD_CUSTOMER | change, package)
+def test_bad_input_is_refused():
+    wrong_values = [
+        {"tenure": -1},
+        {"tenure": "five"},
+        {"MonthlyCharges": float("nan")},
+        {"Contract": "Weekly"},
+        {"InternetService": "No"},
+    ]
+    for change in wrong_values:
+        with pytest.raises(ValueError):
+            predict(GOOD_CUSTOMER | change, PACKAGE)
 
 
-def test_missing_field_is_refused(package):
-    incomplete = {key: value for key, value in GOOD_CUSTOMER.items() if key != "tenure"}
-    errors, _ = check_input(incomplete, package)
+def test_missing_field_is_refused():
+    incomplete = GOOD_CUSTOMER.copy()
+    del incomplete["tenure"]
+    errors, warnings = check_input(incomplete, PACKAGE)
     assert errors == ["tenure must be a number."]
 
 
-def test_unusual_value_gives_a_warning(package):
-    result = predict(GOOD_CUSTOMER | {"tenure": 200}, package)
+def test_unusual_value_gives_a_warning():
+    result = predict(GOOD_CUSTOMER | {"tenure": 200}, PACKAGE)
     assert len(result["warnings"]) == 1
 ```
 
-- `@pytest.fixture` marks a function that prepares something for the tests. Each test that has `package` in its brackets receives the loaded model.
-- `parametrize` runs the same test once for each entry in the list.
-- `pytest.raises(ValueError)` passes only if the code inside stops with that error.
+- `GOOD_CUSTOMER | {...}` makes a copy with one value changed.
+- `with pytest.raises(ValueError):` passes only if the code inside stops with that error.
 
 The second test does not check an exact number. It checks what must hold for any sensible churn model, so it survives a new training.
 
@@ -666,7 +678,7 @@ Before you do it:
 
 The steps are:
 
-1. Put the three files, `churn_model.joblib` and a `requirements.txt` into a GitHub repo. List the exact versions you trained with. `pip freeze` prints them.
+1. Copy the folder `churn-app` out of `ml-0-to-100` and make a new GitHub repo from it. Inside the old folder, Git ignores model files. The new repo needs the three files, `churn_model.joblib` and a `requirements.txt`. List the exact versions you trained with. `pip freeze` prints them.
 2. Sign in at [share.streamlit.io](https://share.streamlit.io) with your GitHub account.
 3. Choose the repo and `app.py`, and deploy.
 

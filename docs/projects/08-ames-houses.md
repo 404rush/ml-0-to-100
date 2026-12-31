@@ -5,7 +5,7 @@ description: Return to house prices with 80 messy columns, and learn regularisat
 
 # Project 8: Ames house prices
 
-[Open in Colab](https://colab.research.google.com/github/404rush/ml-0-to-100/blob/main/notebooks/08-ames-houses.ipynb) · [Starter notebook](https://github.com/404rush/ml-0-to-100/blob/main/notebooks/08-ames-houses.ipynb) · [Solution notebook](https://github.com/404rush/ml-0-to-100/blob/main/solutions/08-ames-houses.ipynb)
+[Open in Colab](https://colab.research.google.com/github/404rush/ml-0-to-100/blob/main/notebooks/08-ames-houses.ipynb) · [Starter notebook](https://github.com/404rush/ml-0-to-100/blob/main/notebooks/08-ames-houses.ipynb) · [Solution notebook](https://github.com/404rush/ml-0-to-100/blob/main/solutions/08-ames-houses.ipynb) · [Solution as .py](https://github.com/404rush/ml-0-to-100/blob/main/solutions/08-ames-houses.py)
 
 | | |
 |---|---|
@@ -101,7 +101,7 @@ If you dropped every column with many gaps, you would throw away whether a house
 
 ### Task 1.2: One impossible value
 
-Look at `houses["Garage Yr Blt"].describe()`. What is wrong?
+Look at `houses["Garage Yr Blt"].describe()`. What is wrong? Change the value to 2007.
 
 <details markdown="1">
 <summary>Solution</summary>
@@ -173,7 +173,7 @@ print(X_train.loc[large, ["Gr Liv Area", "Sale Condition"]].assign(price=y_train
 2180         5095        Partial  183850
 ```
 
-Four training houses are larger than 4,000 square feet. Two cost about $750,000 and fit the trend. The other two are the biggest of all and sold for very little. Their sale condition is "Partial", which means that the house was not finished when it was sold. The author of the data recommends removing all houses above 4,000 square feet.
+Four training houses are larger than 4,000 square feet. Two cost about $750,000 and fit the trend. The other two are the biggest of all and sold for very little. Their sale condition is "Partial". The documentation explains that such a home was not completed when it was last assessed, and that this mostly concerns new homes. So the recorded price probably does not stand for the finished house. The author of the data recommends removing all houses above 4,000 square feet.
 
 </details>
 
@@ -183,13 +183,18 @@ Remove them from the training data. State this in your notes: from now on, the m
 X_train, y_train = X_train[X_train["Gr Liv Area"] <= 4000], y_train[X_train["Gr Liv Area"] <= 4000]
 X_test, y_test = X_test[X_test["Gr Liv Area"] <= 4000], y_test[X_test["Gr Liv Area"] <= 4000]
 print(X_train.shape, X_test.shape)
+
+raw_train = X_train.copy()
+raw_test = X_test.copy()
 ```
 
 ```text title="Output"
 (2340, 79) (585, 79)
 ```
 
-Never remove a row just because your model gets it wrong. That makes the score better and the model worse.
+`raw_train` and `raw_test` are copies that nobody changes. With them you can run the next steps again without doing something twice to the same table.
+
+Never remove a row just because your model gets it wrong. The score would improve, but only because you took the hard cases out.
 
 ### Task 2.2: The shape of the target
 
@@ -231,6 +236,8 @@ There are three kinds of columns:
 
 These columns use the grades Po, Fa, TA, Gd, Ex (poor, fair, typical, good, excellent): `Exter Qual`, `Exter Cond`, `Bsmt Qual`, `Bsmt Cond`, `Heating QC`, `Kitchen Qual`, `Fireplace Qu`, `Garage Qual`, `Garage Cond`, `Pool QC`. Write a function `clean(table)` that returns a copy with these as numbers from 0 to 5. Also turn `MS SubClass` into text, since its numbers are codes for house types.
 
+Then make the cleaned tables from the raw ones: `X_train = clean(raw_train)` and `X_test = clean(raw_test)`.
+
 <details markdown="1">
 <summary>Hint</summary>
 
@@ -255,8 +262,8 @@ def clean(table):
     return table
 
 
-X_train = clean(X_train)
-X_test = clean(X_test)
+X_train = clean(raw_train)
+X_test = clean(raw_test)
 print(X_train["Kitchen Qual"].value_counts().sort_index())
 ```
 
@@ -392,6 +399,8 @@ $$
 
 Try Ridge with `alpha` of 0.1, 1, 10, 100 and 1000 in a loop. Collect the RMSE and draw it with a logarithmic x axis.
 
+Later steps use the lists `alphas` and `errors`.
+
 <details markdown="1">
 <summary>Hint</summary>
 
@@ -403,7 +412,7 @@ Try Ridge with `alpha` of 0.1, 1, 10, 100 and 1000 in a loop. Collect the RMSE a
 <summary>Solution</summary>
 
 ```python
-from sklearn.linear_model import Lasso, Ridge
+from sklearn.linear_model import Ridge
 
 alphas = [0.1, 1, 10, 100, 1000]
 errors = []
@@ -441,10 +450,14 @@ The curve is a U. On the left the model overfits, on the right it underfits. You
 
 Try the best Ridge and `Lasso(alpha=0.0005, max_iter=10000)` with `try_model`. Then fit the Lasso on the training data. How many weights are not 0, and which ones are largest?
 
+Later steps use `best_alpha`.
+
 <details markdown="1">
 <summary>Solution</summary>
 
 ```python
+from sklearn.linear_model import Lasso, Ridge
+
 best_alpha = alphas[int(np.argmin(errors))]
 ridge = make_pipeline(prepare, Ridge(alpha=best_alpha))
 lasso = make_pipeline(prepare, Lasso(alpha=0.0005, max_iter=10000))
@@ -475,7 +488,7 @@ dtype: float64
 
 Lasso sets more than half of the weights to 0 and is about as good as Ridge. A model with fewer columns is easier to explain and to look after.
 
-Since the target is a logarithm, a weight is a relative change. A weight of 0.10 means about 10% more when the feature goes up by one step.
+Since the target is a logarithm, a weight is a relative change. A weight of 0.10 means about 10% more. For a number column that is the effect of one standard deviation, and for a category it is the effect of having it or not. Keep the two kinds apart when you compare weights.
 
 </details>
 
@@ -515,7 +528,7 @@ try_model("Boosting", boosting, X_train_trees, comment="categories direct")
 Boosting: 0.1223  (folds 0.1052 to 0.1576)
 ```
 
-The function remembers the categories of the training data. A category that only appears in the test data becomes a gap, which this model can handle.
+You do not have to follow every line. The function remembers the categories of the training data. A category that only appears in the test data becomes a gap, which this model can handle.
 
 ### Task 6.1: Think like a buyer
 
@@ -528,6 +541,8 @@ Add these columns in a function `add_features(table)`:
 
 Try Ridge and boosting with the new columns.
 
+Later steps use `ridge_more`, the pipeline with Ridge and the new columns.
+
 <details markdown="1">
 <summary>Hint</summary>
 
@@ -539,6 +554,8 @@ One house has gaps in the basement columns. Use `.fillna(0)` there. Ridge needs 
 <summary>Solution</summary>
 
 ```python
+from sklearn.linear_model import Ridge
+
 new_columns = ["Total SF", "Bathrooms", "Age", "Since Remodel"]
 
 
@@ -637,7 +654,7 @@ Boosting, new features 0.1228  0.0184                  4 new columns
 
 A reasonable choice is the average of both. It has the lowest error, and running two models is no problem for a few thousand houses.
 
-Ridge alone is just as defensible. Compare the differences with the spread between folds: the best models are closer to each other than the folds are. If somebody has to explain a price to a seller, a list of weights is worth more than the last bit of accuracy. What is not reasonable is to choose without saying why.
+Ridge alone is just as defensible. Compare the differences with the spread between folds: the best models are closer to each other than the folds are. If somebody has to explain a price to a seller, a list of weights is worth more than the last bit of accuracy. Whatever you choose, write the reason next to it.
 
 </details>
 
@@ -671,6 +688,8 @@ Once you have dozens of runs, a tool such as MLflow keeps these notes for you. S
 ### Task 8.1: The final test
 
 Train both models on the full training data and average them. Report the RMSE of the log price, and the average error in dollars and in percent. `np.exp` turns a log price back into dollars.
+
+Later steps use `test_log` and `test_price`.
 
 <details markdown="1">
 <summary>Solution</summary>
@@ -729,7 +748,7 @@ print(pd.DataFrame({
 }))
 ```
 
-![Residuals scattered around zero, with a few far below](../assets/figures/p08-residuals.png)
+![Residuals scattered around zero, with a few far away from it on both sides](../assets/figures/p08-residuals.png)
 
 ```text title="Output"
        price  predicted condition  year

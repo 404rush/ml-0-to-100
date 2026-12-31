@@ -25,7 +25,7 @@ for column in ["EDUCATION", "MARRIAGE", "PAY_1"]:
 print("Duplicates without ID:", credit.drop(columns="ID").duplicated().sum())
 print("Default rate:", round(credit["default"].mean(), 3))
 
-credit = credit.drop(columns="ID").drop_duplicates().reset_index(drop=True)
+credit = credit.drop(columns="ID", errors="ignore").drop_duplicates().reset_index(drop=True)
 print("Rows left:", len(credit))
 
 # %% Task 1.2: Privacy

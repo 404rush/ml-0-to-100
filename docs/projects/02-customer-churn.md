@@ -5,7 +5,7 @@ description: Predict which customers will leave a phone company, and learn why a
 
 # Project 2: Customer churn
 
-[Open in Colab](https://colab.research.google.com/github/404rush/ml-0-to-100/blob/main/notebooks/02-customer-churn.ipynb) · [Starter notebook](https://github.com/404rush/ml-0-to-100/blob/main/notebooks/02-customer-churn.ipynb) · [Solution notebook](https://github.com/404rush/ml-0-to-100/blob/main/solutions/02-customer-churn.ipynb)
+[Open in Colab](https://colab.research.google.com/github/404rush/ml-0-to-100/blob/main/notebooks/02-customer-churn.ipynb) · [Starter notebook](https://github.com/404rush/ml-0-to-100/blob/main/notebooks/02-customer-churn.ipynb) · [Solution notebook](https://github.com/404rush/ml-0-to-100/blob/main/solutions/02-customer-churn.ipynb) · [Solution as .py](https://github.com/404rush/ml-0-to-100/blob/main/solutions/02-customer-churn.py)
 
 | | |
 |---|---|
@@ -252,9 +252,9 @@ plt.ylabel("Customers")
 plt.show()
 ```
 
-![Histogram of tenure. Most customers who left did so in the first months](../assets/figures/p02-tenure.png)
+![Histogram of tenure. Leaving is most common in the first months and gets rare after a few years](../assets/figures/p02-tenure.png)
 
-Most leavers go in the first few months. Customers who have stayed for years rarely leave.
+The first months are the riskiest. More than half of the customers in their first three months left. Later the risk falls, and people who have stayed for years rarely leave. Still, about half of all leavers had been there for ten months or more.
 
 </details>
 
@@ -517,6 +517,8 @@ The area under the curve is ROC-AUC. It has a plain meaning: take one random lea
 
 Use the costs from Task 4.2: a voucher costs $10 and a missed leaver costs $200. Assume that a voucher keeps 30% of the leavers who get one. Find the threshold from 0.05 to 0.95 with the highest profit compared with doing nothing.
 
+Later steps use `best_threshold`.
+
 <details markdown="1">
 <summary>Hint</summary>
 
@@ -576,6 +578,8 @@ Train logistic regression with `class_weight="balanced"`. Get its probabilities 
 <summary>Solution</summary>
 
 ```python
+from sklearn.metrics import recall_score
+
 balanced_model = make_pipeline(
     prepare, LogisticRegression(max_iter=1000, class_weight="balanced")
 )
@@ -630,7 +634,7 @@ Train `churn_model` on all training rows. Apply `best_threshold` to the test pro
 <summary>Solution</summary>
 
 ```python
-from sklearn.metrics import ConfusionMatrixDisplay
+from sklearn.metrics import ConfusionMatrixDisplay, precision_score, recall_score
 
 churn_model.fit(X_train, y_train)
 test_probabilities = churn_model.predict_proba(X_test)[:, 1]
@@ -709,6 +713,39 @@ dtype: float64
 ```
 
 A long tenure and a two-year contract hold customers. A month-to-month contract and fiber internet push the other way. `TotalCharges` looks odd with its positive weight. It is roughly tenure times monthly charges, so the model balances it against the strong negative weight on tenure. You saw the same effect with rooms and bedrooms in Project 1.
+
+</details>
+
+<details markdown="1">
+<summary>Optional: groups without answers</summary>
+
+So far you always had a column with the right answers. Clustering works without one. It looks for rows that are close to each other and puts them into groups. k-means is the best known method: you say how many groups you want, and it moves the centres of the groups until every customer belongs to the nearest one.
+
+```python
+from sklearn.cluster import KMeans
+
+columns = ["tenure", "MonthlyCharges"]
+grouping = make_pipeline(StandardScaler(), KMeans(n_clusters=4, n_init=10, random_state=42))
+group = grouping.fit_predict(X_train[columns])
+
+summary = X_train[columns].assign(left=y_train).groupby(group).agg(
+    customers=("tenure", "count"), tenure=("tenure", "mean"),
+    charges=("MonthlyCharges", "mean"), churn_rate=("left", "mean"),
+)
+print(summary.round(2))
+```
+
+```text title="Output"
+   customers  tenure  charges  churn_rate
+0       1588   58.61    93.17        0.16
+1        919   54.07    34.32        0.05
+2       1391   10.61    32.44        0.24
+3       1736   14.68    81.34        0.49
+```
+
+The method never saw who left. It only used the two columns, and the groups still differ a lot in their churn rate. Fairly recent customers with high bills are the group to worry about. About half of them left.
+
+There is no right number of groups and no accuracy to check. You judge a clustering by whether the groups make sense and help somebody. Scaling matters, because the distance would otherwise depend on the column with the larger numbers. The Pocket ML sheet on [k-means](https://pocket-ml.vercel.app/#/unsupervised/kmeans) shows how to compare different numbers of groups.
 
 </details>
 

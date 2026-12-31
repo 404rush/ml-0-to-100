@@ -17,10 +17,17 @@ How a page is read:
   - an image from assets/figures after a code block is the chart it draws
   - <!-- skip --> on the line before a block leaves it out of the notebooks
   - <!-- file: app/app.py --> does the same and copies that file into the block
+  - <!-- cells: A | B --> gives the starter notebook a heading and an empty cell for each part
+  - text and code between <!-- answers --> and <!-- end answers --> stay out of the starter
+
+A task has to name everything from its answer that later code relies on. The script
+checks this and prints a warning for each name that is missing.
 """
 
 import argparse
+import ast
 import base64
+import builtins
 import os
 import re
 import sys
@@ -57,6 +64,12 @@ def read_blocks(text):
     while i < len(lines):
         line = lines[i]
         fence = FENCE.match(line)
+        marker = re.match(r"^<!-- (cells: .+|answers|end answers) -->$", line)
+        if marker:
+            flush()
+            blocks.append({"kind": "marker", "body": marker[1], "summary": None})
+            i += 1
+            continue
         if line.startswith("<details"):
             flush()
             summary = re.sub("<.*?>", "", lines[i + 1]).strip()
@@ -108,6 +121,87 @@ def copy_files(text):
     return re.sub(r"<!-- file: (\S+) -->\n(```\w*)\n.*?```", fill, text, flags=re.S)
 
 
+def stored_names(node):
+    """Names that a statement creates, without looking inside functions."""
+    if isinstance(node, (ast.FunctionDef, ast.ClassDef)):
+        return {node.name}
+    if isinstance(node, (ast.Import, ast.ImportFrom)):
+        return {(alias.asname or alias.name).split(".")[0] for alias in node.names}
+    found = {n.id for n in ast.walk(node) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store)}
+    return found
+
+
+def needed_names(code):
+    """Names that a block uses but does not create itself, and names it creates."""
+    known = set()
+    needed = set()
+    for statement in ast.parse(code).body:
+        used = {n.id for n in ast.walk(statement) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load)}
+        local = {n.arg for n in ast.walk(statement) if isinstance(n, ast.arg)}
+        local |= {n.id for n in ast.walk(statement) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store)
+                  and not isinstance(statement, (ast.Assign, ast.AugAssign))}
+        local |= {n.id for part in ast.walk(statement) if isinstance(part, ast.comprehension)
+                  for n in ast.walk(part.target) if isinstance(n, ast.Name)}
+        if isinstance(statement, ast.FunctionDef):
+            local.add(statement.name)
+        needed |= used - local - known - set(dir(builtins))
+        known |= stored_names(statement)
+    return needed, known
+
+
+def check_names(blocks, page):
+    """A task must name everything from its answer that later code relies on."""
+    problems = []
+    given = set()
+    from_task = {}
+    columns = {}
+    task = text = ""
+    for block in blocks:
+        if block["kind"] == "text" and not block["summary"]:
+            for part in re.split(r"(?=^#{2,3} )", block["body"], flags=re.M):
+                heading = re.match(r"#{2,3} (.+)", part)
+                if heading:
+                    task, text = heading[1], part
+                else:
+                    text += part
+        if block["kind"] != "code":
+            continue
+        needed, created = needed_names(block["body"])
+        words = {n.value for n in ast.walk(ast.parse(block["body"]))
+                 if isinstance(n, ast.Constant) and isinstance(n.value, str)}
+        for column in sorted(words & set(columns)):
+            source, named = columns[column]
+            if source != task and not named:
+                problems.append(f"{page.stem}, {source}: say that later code uses the column {column} ({task})")
+        for name in sorted(needed & set(from_task)):
+            source, named, imported = from_task[name]
+            if source == task:
+                continue
+            if imported:
+                problems.append(f"{page.stem}, {task}: import {name} here, it only comes from the answer to {source}")
+            elif not named:
+                problems.append(f"{page.stem}, {source}: say that later code uses {name} ({task})")
+        imports = {name for part in ast.parse(block["body"]).body
+                   if isinstance(part, (ast.Import, ast.ImportFrom)) for name in stored_names(part)}
+        for name in created:
+            if block["summary"]:
+                if name not in given or name in ("X_train", "X_test", "y_train", "y_test"):
+                    named = re.search(rf"`[^`\n]*\b{re.escape(name)}\b[^`\n]*`", text)
+                    from_task[name] = (task, bool(named), name in imports)
+            else:
+                given.add(name)
+                from_task.pop(name, None)
+        for part in ast.walk(ast.parse(block["body"])):
+            if isinstance(part, ast.Subscript) and isinstance(part.ctx, ast.Store) \
+                    and isinstance(part.slice, ast.Constant) and isinstance(part.slice.value, str):
+                column = part.slice.value
+                if not block["summary"]:
+                    columns.pop(column, None)
+                elif column not in columns:
+                    columns[column] = (task, f"`{column}`" in text)
+    return problems
+
+
 def is_solution(block):
     return (block["summary"] or "").startswith("Solution")
 
@@ -139,9 +233,30 @@ def starter(blocks, page):
     cells = []
     placed = False
     details = []
-    for block in blocks:
+    hidden = False
+    link = f"{SITE}projects/{page.stem}/"
+    has_code = set()
+    for number, block in enumerate(blocks):
+        if block["kind"] == "code" and block["summary"]:
+            has_code.add(next(n for n in range(number, len(blocks)) if blocks[n]["kind"] == "end"))
+    for number, block in enumerate(blocks):
         summary = block["summary"]
-        if summary and is_solution(block):
+        if block["kind"] == "marker":
+            if block["body"].startswith("cells: "):
+                for name in block["body"][7:].split(" | "):
+                    cells.append(new_markdown_cell(f"### {name}\n\nWrite your notes here."))
+                    cells.append(new_code_cell("# Your code here\n"))
+            elif block["body"] == "answers":
+                hidden = True
+                cells.append(new_markdown_cell(f"The solution is on the [project page]({link}). "
+                                               "Finish your own version first."))
+            else:
+                hidden = False
+            continue
+        if hidden:
+            continue
+        end = next((n for n in range(number, len(blocks)) if blocks[n]["kind"] == "end"), None)
+        if summary and is_solution(block) and end in has_code:
             if block["kind"] == "code" and not placed:
                 cells.append(new_code_cell("# Your code here\n"))
                 placed = True
@@ -151,6 +266,13 @@ def starter(blocks, page):
         if summary:
             if block["kind"] == "end":
                 body = "\n\n".join(details)
+                if summary.startswith(("Solution", "Answer")):
+                    if '```python\n"""' in body:  # the answer is a whole file
+                        cells.append(new_markdown_cell("*Write this one as a file on your computer.*"))
+                    else:
+                        cells.append(new_markdown_cell("*Double-click here and write your answer.*"))
+                        if "```python" in blocks[max(0, number - 2)]["body"]:
+                            cells.append(new_code_cell("# Your code here\n"))
                 cells.append(new_markdown_cell(f"<details>\n<summary>{summary}</summary>\n\n{body}\n\n</details>"))
                 details = []
             elif block["kind"] == "text":
@@ -162,7 +284,6 @@ def starter(blocks, page):
             cells.append(new_markdown_cell(notebook_text(block["body"])))
         elif block["kind"] == "code":
             cells.append(new_code_cell(block["body"]))
-    link = f"{SITE}projects/{page.stem}/"
     note = (f"> This is the starter notebook. Write your code in the empty cells. "
             f"The answers are in the [workbook page]({link}) and in the "
             f"[solution notebook](https://github.com/{REPO}/blob/main/solutions/{page.stem}.ipynb).")
@@ -272,6 +393,7 @@ def main():
         text = copy_files(page.read_text(encoding="utf-8"))
         page.write_text(text, encoding="utf-8")
         blocks = read_blocks(drop_front_matter(text))
+        problems += check_names(blocks, page)
         nbformat.write(notebook(starter(blocks, page)), ROOT / "notebooks" / f"{page.stem}.ipynb")
         (ROOT / "solutions" / f"{page.stem}.py").write_text(script(blocks, page), encoding="utf-8")
         if args.run:

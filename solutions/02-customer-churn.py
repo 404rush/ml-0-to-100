@@ -198,6 +198,8 @@ plt.show()
 
 # %% Task 7.1: Compare with and without class weights
 
+from sklearn.metrics import recall_score
+
 balanced_model = make_pipeline(
     prepare, LogisticRegression(max_iter=1000, class_weight="balanced")
 )
@@ -214,7 +216,7 @@ for name, values in [("Plain", probabilities), ("Balanced", balanced_probabiliti
 
 # %% Task 8.1: Final numbers
 
-from sklearn.metrics import ConfusionMatrixDisplay
+from sklearn.metrics import ConfusionMatrixDisplay, precision_score, recall_score
 
 churn_model.fit(X_train, y_train)
 test_probabilities = churn_model.predict_proba(X_test)[:, 1]
@@ -244,6 +246,18 @@ print(weights.head(5).round(2))
 print()
 print("Towards leaving:")
 print(weights.tail(5).round(2))
+
+from sklearn.cluster import KMeans
+
+columns = ["tenure", "MonthlyCharges"]
+grouping = make_pipeline(StandardScaler(), KMeans(n_clusters=4, n_init=10, random_state=42))
+group = grouping.fit_predict(X_train[columns])
+
+summary = X_train[columns].assign(left=y_train).groupby(group).agg(
+    customers=("tenure", "count"), tenure=("tenure", "mean"),
+    charges=("MonthlyCharges", "mean"), churn_rate=("left", "mean"),
+)
+print(summary.round(2))
 
 # %% Common mistakes
 

@@ -5,7 +5,7 @@ description: Build a recommender from ratings, compare it with a list of popular
 
 # Project 7: Movie recommendations
 
-[Open in Colab](https://colab.research.google.com/github/404rush/ml-0-to-100/blob/main/notebooks/07-movie-recommendations.ipynb) · [Starter notebook](https://github.com/404rush/ml-0-to-100/blob/main/notebooks/07-movie-recommendations.ipynb) · [Solution notebook](https://github.com/404rush/ml-0-to-100/blob/main/solutions/07-movie-recommendations.ipynb)
+[Open in Colab](https://colab.research.google.com/github/404rush/ml-0-to-100/blob/main/notebooks/07-movie-recommendations.ipynb) · [Starter notebook](https://github.com/404rush/ml-0-to-100/blob/main/notebooks/07-movie-recommendations.ipynb) · [Solution notebook](https://github.com/404rush/ml-0-to-100/blob/main/solutions/07-movie-recommendations.ipynb) · [Solution as .py](https://github.com/404rush/ml-0-to-100/blob/main/solutions/07-movie-recommendations.py)
 
 | | |
 |---|---|
@@ -121,7 +121,7 @@ A few hits get most of the attention, and thousands of movies have one or two ra
 
 What should the recommender do? Suggest movies the user will like. Call a movie liked if it got 4 stars or more.
 
-You also need to hide something to test on. For each user, the first 80% of their ratings in time are for training, the next 10% for validation and the last 10% for the test. That copies real life: you know the past and guess what comes next.
+You also need to hide something to test on. For each user, the first 80% of their ratings in time are for training, the next 10% for validation and the last 10% for the test. That is closer to real use than a random split: you know what someone rated before and guess what they rate next.
 
 ```python
 ratings = ratings.sort_values(["userId", "timestamp", "movieId"]).reset_index(drop=True)
@@ -144,7 +144,9 @@ print(len(train), len(validation), len(test))
 - `cumcount()` numbers the rows inside each group: 0, 1, 2 and so on.
 - `transform("count")` puts the size of the group on each of its rows.
 
-Why not a random split? Then you would learn from what someone watched later to predict what they watched earlier.
+With a random split you would learn from later ratings to predict earlier ones.
+
+The split has a weak spot. The time is the moment of the rating, not the evening the movie was watched, and about half of the users entered all their ratings within one hour. So "later" often means a few minutes later. Keep that in mind when you read the scores.
 
 ### The user-item matrix
 
@@ -239,6 +241,8 @@ def evaluate(name, scores, seen, future):
 train_seen = seen_matrix(train)
 ```
 
+You do not have to follow every line of this. It is enough to know what goes in and what comes out.
+
 - `np.where(seen, -np.inf, scores)` gives seen movies the lowest possible score, so they never reach the top.
 - `np.argsort(-scores)` returns the column numbers from the highest score to the lowest.
 - `np.take_along_axis` looks up for each suggestion whether it is in the truth table.
@@ -252,6 +256,8 @@ train_seen = seen_matrix(train)
 ### Task 4.1: Recommend the hits
 
 Suggest the movies with the most likes in training, the same for everyone (apart from movies they have already seen). Evaluate it on the validation period.
+
+Later steps use `likes_per_movie`, an array with one number per column.
 
 <details markdown="1">
 <summary>Hint</summary>
@@ -316,13 +322,19 @@ from sklearn.metrics.pairwise import cosine_similarity
 
 movie_similarity = cosine_similarity(train_liked.T)
 print(movie_similarity.shape)
+
+titles = movies.set_index("movieId")["title"]
+print(titles[1])
 ```
 
 ```text title="Output"
 (9724, 9724)
+Toy Story (1995)
 ```
 
-`.T` swaps rows and columns, so movies become the rows that are compared.
+`.T` swaps rows and columns, so movies become the rows that are compared. `titles` looks up the title for a movie ID.
+
+This table has one row and one column for every movie, almost 95 million numbers, and takes about 750 MB of memory. If your computer is short of memory, close other programs first or use Colab.
 
 ### Task 5.2: A "more like this" function
 
@@ -339,9 +351,6 @@ Write `similar_movies(title_part, size=5)` that finds the first movie whose titl
 <summary>Solution</summary>
 
 ```python
-titles = movies.set_index("movieId")["title"]
-
-
 def similar_movies(title_part, size=5):
     found = movies[movies["title"].str.contains(title_part, regex=False)]
     movie_id = found["movieId"].iloc[0]
@@ -405,6 +414,8 @@ Item-based {'precision@10': 0.05, 'recall@10': 0.095, 'hit rate@10': 0.322, 'var
 
 Turn the idea around. Compare users with each other, then recommend what similar users liked. Keep only the 50 most similar users for each user, and evaluate.
 
+Put it in a function `user_based_scores(liked, neighbours)` that returns the table of scores, and keep its result for 50 neighbours as `user_scores`. Later steps use both.
+
 <details markdown="1">
 <summary>Hint</summary>
 
@@ -422,8 +433,8 @@ Turn the idea around. Compare users with each other, then recommend what similar
 def user_based_scores(liked, neighbours):
     similarity = cosine_similarity(liked)
     np.fill_diagonal(similarity, 0)
-    limit = np.sort(similarity, axis=1)[:, -neighbours][:, None]
-    similarity = np.where(similarity >= limit, similarity, 0)
+    limit = np.sort(similarity, axis=1)[:, -neighbours]
+    similarity = np.where(similarity >= limit.reshape(-1, 1), similarity, 0)
     return similarity @ liked.toarray()
 
 
@@ -435,7 +446,7 @@ evaluate("User-based, 50 neighbours", user_scores, train_seen, validation)
 User-based, 50 neighbours {'precision@10': 0.052, 'recall@10': 0.095, 'hit rate@10': 0.322, 'variety': 246.0}
 ```
 
-`[:, None]` turns the row of limits into a column, so each row is compared with its own limit.
+`[:, -neighbours]` takes one value from each sorted row, the limit for that user. `reshape(-1, 1)` stands these limits up as a column, so that each row is compared with its own limit.
 
 </details>
 
@@ -471,7 +482,7 @@ User-based, 100 neighbours         0.052      0.092        0.319    192.0
 User-based, 200 neighbours         0.051      0.091        0.304    139.0
 ```
 
-Both personal methods beat popularity, and they suggest far more different movies. A longer list of movies in use means that the lesser known ones get a chance as well.
+Both personal methods beat popularity, and they suggest far more different movies. So lesser known movies are shown to somebody too.
 
 The differences between the neighbour numbers are small, and with about 600 users a part of them is luck. Choose something in the middle.
 
@@ -484,6 +495,8 @@ The differences between the neighbour numbers are small, and with about 600 user
 ### Task 7.1: Final test
 
 Build the user-based model with 50 neighbours again, now from training and validation together. Evaluate it and the popularity baseline on the test period. Clear `results` first.
+
+Later steps use `past` (both tables together), `past_seen`, `past_popularity` and `final_scores`.
 
 <details markdown="1">
 <summary>Solution</summary>
@@ -668,6 +681,7 @@ There is no rating for it, so a good suggestion counts as a miss. Companies test
 
 ## Limits of this model
 
+- The split puts each user's own ratings in order, but not all users on one calendar. The model learns from ratings that other people gave after the moment it is tested on, which a real system could not do.
 - 610 users who chose to join a movie site do not stand for everybody.
 - The ratings end in 2018, so newer movies do not exist for the model.
 - Recommenders feed on themselves. People watch what is suggested, and the data then says that they like it.

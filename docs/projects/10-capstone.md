@@ -5,7 +5,7 @@ description: A full project with a brief and no step-by-step instructions. Solve
 
 # Project 10: On your own
 
-[Open in Colab](https://colab.research.google.com/github/404rush/ml-0-to-100/blob/main/notebooks/10-capstone.ipynb) · [Starter notebook](https://github.com/404rush/ml-0-to-100/blob/main/notebooks/10-capstone.ipynb) · [Solution notebook](https://github.com/404rush/ml-0-to-100/blob/main/solutions/10-capstone.ipynb)
+[Open in Colab](https://colab.research.google.com/github/404rush/ml-0-to-100/blob/main/notebooks/10-capstone.ipynb) · [Starter notebook](https://github.com/404rush/ml-0-to-100/blob/main/notebooks/10-capstone.ipynb) · [Solution notebook](https://github.com/404rush/ml-0-to-100/blob/main/solutions/10-capstone.ipynb) · [Solution as .py](https://github.com/404rush/ml-0-to-100/blob/main/solutions/10-capstone.py)
 
 | | |
 |---|---|
@@ -13,7 +13,7 @@ description: A full project with a brief and no step-by-step instructions. Solve
 | You learn | Making the decisions that the earlier projects made for you |
 | Data | UCI Wine Quality, 6,497 Portuguese wines |
 | Time | As long as you need. A weekend is realistic |
-| Before this | Projects 0 to 6. Project 8 helps |
+| Before this | Projects 0 to 7. Project 8 helps |
 
 So far somebody told you which column to predict, which metric to use and where the traps are. This time you get what you would get at work: a request, a file and little else.
 
@@ -60,6 +60,8 @@ Hand it in to yourself, as a notebook that somebody else could read from top to 
 6. One result on the test set, in words that the shop understands.
 7. The limits. When should the shop not trust it?
 
+<!-- cells: 1. The problem | 2. The data | 3. Split and metric | 4. Baselines | 5. Models | 6. The result | 7. Limits -->
+
 ## If you are stuck
 
 Open one at a time.
@@ -87,6 +89,8 @@ Project 7 looked only at the first ten places of a list. The shop looks only at 
 
 ---
 
+<!-- answers -->
+
 ## The solution
 
 One way of many. Compare your reasons with these, not only your numbers.
@@ -111,17 +115,16 @@ wine = pd.concat([red, white], ignore_index=True)
 print("Missing values:", wine.isna().sum().sum())
 print("Duplicate rows:", wine.duplicated().sum())
 print(wine["quality"].value_counts().sort_index().to_dict())
-print(wine.groupby("is_red")["quality"].agg(lambda grades: (grades >= 7).mean()).round(3))
+print("Good reds:  ", round((red["quality"] >= 7).mean(), 3))
+print("Good whites:", round((white["quality"] >= 7).mean(), 3))
 ```
 
 ```text title="Output"
 Missing values: 0
 Duplicate rows: 1177
 {3: 30, 4: 216, 5: 2138, 6: 2836, 7: 1079, 8: 193, 9: 5}
-is_red
-0    0.216
-1    0.136
-Name: quality, dtype: float64
+Good reds:   0.136
+Good whites: 0.216
 ```
 
 More than 1,000 rows are exact copies of another row, down to the last decimal of twelve columns. That is not chance. They may be the same wine entered twice, or several bottles of one wine. Either way, a copy in the test set is a question the model has already seen. Remove them.
@@ -260,9 +263,31 @@ Good among the 100 with most alcohol: 58
 Good among the 100 chosen by the model: 67
 ```
 
-For the shop: "From a list of about 1,060 wines, open the 100 that the model puts first. In our test, more than 60 of them were graded 7 or better. With random bottles it would be about 19."
+The test list has more than 1,000 wines, but the brief speaks of several hundred. On a shorter list there are fewer good wines to find, so the same model finds fewer. Check that before you promise anything. Draw many short lists from the test set and take the average:
 
-This is a sentence that somebody can use. "The average precision is 0.60" is not.
+```python
+random = np.random.default_rng(42)
+
+for size in [300, 500]:
+    found = []
+    available = []
+    for repeat in range(500):
+        rows = random.choice(len(truth), size=size, replace=False)
+        best_rows = rows[np.argsort(-chance[rows])[:100]]
+        found.append(truth[best_rows].sum())
+        available.append(truth[rows].sum())
+    print(f"List of {size}: {np.mean(found):.0f} good among the 100 tasted, "
+          f"{np.mean(available):.0f} on the list")
+```
+
+```text title="Output"
+List of 300: 46 good among the 100 tasted, 57 on the list
+List of 500: 55 good among the 100 tasted, 94 on the list
+```
+
+For the shop: "From a list of 500 wines, open the 100 that the model puts first. In our test, about 55 of them had a grade of 7 or better. If you opened 100 at random, it would be about 19. On a list of 300 you can expect about 46."
+
+Leave the average precision for your notes. The shop cannot do anything with it.
 
 </details>
 
@@ -300,6 +325,8 @@ Limits to tell the shop:
 - If the shop only ever tastes what the model suggests, it never finds out what the model misses. Taste ten random bottles as well.
 
 </details>
+
+<!-- end answers -->
 
 ---
 

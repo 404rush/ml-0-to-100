@@ -23,7 +23,7 @@ It is the wrong tool when a simple rule does the job, when you have no examples,
 | Binary classification | Yes or no | Will the customer leave? (Project 2) |
 | Multiclass classification | One of several categories | Which digit? (Project 4) |
 | Recommendation | A ranked list | Which movies? (Project 7) |
-| Clustering | Groups that nobody named before | Not in the projects, see [what comes next](../next.md) |
+| Clustering | Groups that nobody named before | An optional part of Project 2, and [what comes next](../next.md) |
 
 The first three need examples with known answers. That is supervised learning. Clustering works without answers, which is unsupervised learning.
 
@@ -71,11 +71,11 @@ You need to know how the model does on data it has never seen, so you hide some.
 - The validation set is for choosing between models and settings.
 - The test set is for one final check.
 
-Why two hidden sets? If you try 50 models and keep the one with the best score, a part of that score is luck. The test set has seen none of these choices.
+You need two hidden sets because choosing also uses up data. If you try 50 models and keep the one with the best score, a part of that score is luck. The test set has seen none of these choices.
 
 Cross-validation takes the place of a fixed validation set. It cuts the training data into, say, five parts, and each part is used once for scoring while the model trains on the other four. You get five scores and use their average.
 
-If the rows have a time order, train on the past and validate on what comes after. See [Project 5](../projects/05-bike-rentals.md#day-3-split-in-time-order).
+If the rows have a time order, train on the past and validate on what comes after. See [Project 5](../projects/05-bike-rentals.md#split-in-time-order).
 
 ## Data leakage
 

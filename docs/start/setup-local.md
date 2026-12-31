@@ -20,7 +20,8 @@ Use Python 3.13. Versions from 3.11 to 3.14 also work. A version that came out i
 **macOS**
 
 1. Download the 3.13 installer for macOS from [python.org/downloads](https://www.python.org/downloads/) and run it.
-2. Open the Terminal app.
+2. Open the folder `Python 3.13` in Applications and double-click `Install Certificates.command`. Without this, Python cannot load data from https addresses.
+3. Open the Terminal app.
 
 **Linux**
 
@@ -34,7 +35,7 @@ Check that it works:
 | macOS | `python3.13 --version` |
 | Linux | `python3 --version` |
 
-You should see `Python 3.13` and another number.
+You should see `Python 3.13` and another number. On Linux it can be another version, and anything from 3.11 to 3.14 is fine. If yours is older, install a newer one first. On Ubuntu, a newer Ubuntu release or [uv](https://docs.astral.sh/uv/guides/install-python/) is the easiest way to get it.
 
 ## 2. Get the files
 
@@ -57,9 +58,11 @@ A virtual environment is a folder with its own set of libraries. What you instal
 | macOS | `python3.13 -m venv .venv` | `source .venv/bin/activate` |
 | Linux | `python3 -m venv .venv` | `source .venv/bin/activate` |
 
+If you installed a second Python on Linux, use its full name, such as `python3.13 -m venv .venv`.
+
 When it is active, `(.venv)` stands at the start of the line. You create it once and activate it in each new terminal.
 
-If PowerShell says that running scripts is disabled, run this once and try again. It allows scripts for the current window only.
+If PowerShell says that running scripts is disabled, run this and try again. It allows scripts for the current window only, so you need it again in each new window.
 
 ```powershell
 Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
@@ -126,7 +129,7 @@ Open the `notebooks` folder on the left. Close the program with `Ctrl + C` in th
 IDLE is the simple editor that comes with Python. It cannot open notebooks, but it runs plain `.py` files, and that is enough for this workbook.
 
 1. Start IDLE from the environment, so that it finds the libraries: `python -m idlelib`
-2. Choose **File > New File** and save it, for example as `penguins.py`.
+2. Choose **File > New File** and save it, for example as `penguins.py`. Never name a file after a library, such as `pandas.py` or `csv.py`. Python would load your file in place of the library.
 3. Read the project on this website and type the code into the file.
 4. Press `F5` to run it.
 
@@ -143,7 +146,7 @@ If IDLE does not start on macOS or Linux, the window library Tk is missing. On U
 ## 6. Next time
 
 1. Open a terminal in the folder.
-2. Activate the environment.
+2. Activate the environment. In PowerShell you may have to allow scripts first, as in step 3.
 3. Start your editor.
 
 VS Code and PyCharm remember the environment, so with them you can skip the first two steps.

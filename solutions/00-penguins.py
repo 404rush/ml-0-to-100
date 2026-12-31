@@ -13,7 +13,7 @@ body_mass_kg = 4.2
 is_adult = True
 
 print(island)
-print(penguin_count, body_mass_kg, is_adult)
+print(penguin_count, body_mass_kg, is_adult)  # several values at once
 
 print(f"{penguin_count} penguins on {island}")
 print(f"Body mass: {body_mass_kg * 1000:.0f} grams")
@@ -46,6 +46,13 @@ def grams_to_kg(grams):
 
 print(grams_to_kg(3750))
 
+def describe(mass, unit="g"):
+    return f"{mass} {unit}"
+
+
+print(describe(3750))
+print(describe(3.75, unit="kg"))
+
 # %% Functions, methods and attributes
 
 # %% Task 1.1: Average mass in kilograms
@@ -68,6 +75,8 @@ for mass in masses:
 print(f"{heavy_count} of {len(masses)} penguins weigh 3700 g or more")
 
 # %% Reading an error
+
+# %% Task 1.3: Find three mistakes
 
 # %% Day 2: Tables with pandas
 
@@ -149,7 +158,7 @@ tree.fit(X_train, y_train)
 predictions = tree.predict(X_test)
 print("Accuracy:", round(accuracy_score(y_test, predictions), 3))
 
-most_common = y_train.value_counts().idxmax()
+most_common = y_train.value_counts().idxmax()  # the name with the highest count
 lazy_accuracy = (y_test == most_common).mean()
 print(f"Always answering {most_common}: {lazy_accuracy:.3f}")
 
@@ -181,6 +190,96 @@ tree_more.fit(X_train_more, y_train_more)
 predictions_more = tree_more.predict(X_test_more)
 print("Accuracy with 2 features:", round(accuracy_score(y_test, predictions), 3))
 print("Accuracy with 4 features:", round(accuracy_score(y_test_more, predictions_more), 3))
+
+# %% Day 5: Numbers in bulk with NumPy
+
+# %% Arrays
+
+import numpy as np
+
+grams = np.array([3750, 3800, 3250, 3450, 5700])
+
+print(grams / 1000)
+print(grams > 3700)
+print((grams > 3700).sum(), "penguins above 3700 g")
+print("Mean:", grams.mean())
+print("Position of the largest:", grams.argmax())
+
+print(np.where(grams > 3700, "heavy", "light"))
+print(np.arange(0, 1, 0.25))
+
+# %% Spread
+
+print("Standard deviation:", round(grams.std(), 1))
+
+plt.figure(figsize=(7, 3.5))
+plt.hist(clean["body_mass_g"], bins=20)
+plt.axvline(clean["body_mass_g"].mean(), color="black")
+plt.title("Body mass")
+plt.xlabel("Grams")
+plt.ylabel("Penguins")
+plt.show()
+
+# %% Task 5.1: Without a loop
+
+flippers = np.array(clean["flipper_length_mm"])
+long_flippers = flippers > 210
+
+print(long_flippers.sum())
+print(f"{long_flippers.mean():.1%}")
+
+# %% Task 5.2: Standard scores
+
+scores = (grams - grams.mean()) / grams.std()
+
+print(scores.round(2))
+print("Mean:", abs(scores.mean().round(2)), " Standard deviation:", scores.std().round(2))
+
+# %% Day 6: Shortcuts you will meet
+
+# %% Several conditions, and picking cells
+
+big_gentoo = clean[(clean["species"] == "Gentoo") & (clean["body_mass_g"] > 5500)]
+print(len(big_gentoo))
+
+print(clean.loc[clean["body_mass_g"] > 6000, ["species", "body_mass_g"]])
+print(clean["species"].iloc[0])
+
+# %% Shorter loops
+
+kilos = [mass / 1000 for mass in masses]
+print(kilos)
+
+labels = {mass: "heavy" for mass in masses if mass >= 3700}
+print(labels)
+
+names = ["Ada", "Bo"]
+for position, name in enumerate(names):
+    print(position, name)
+for name, mass in zip(names, masses):
+    print(name, mass)
+for key, value in penguin.items():
+    print(key, "is", value)
+
+# %% Small things that look strange at first
+
+first, second = [10, 20]
+print(first, second)
+
+print(3**2)
+price = 1_250_000
+print(f"{price:,.0f} and {0.256:.1%}")
+
+# %% Task 6.1: A comprehension
+
+print([name.upper() for name in clean["island"].unique()])
+
+# %% Task 6.2: Pick and print
+
+print(clean.loc[clean["bill_length_mm"] > 55, ["species", "island"]])
+
+for species, count in clean["species"].value_counts().items():
+    print(species, count)
 
 # %% Check yourself
 

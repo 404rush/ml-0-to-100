@@ -5,7 +5,7 @@ description: Estimate the risk of a missed payment, check whether the probabilit
 
 # Project 6: Credit risk
 
-[Open in Colab](https://colab.research.google.com/github/404rush/ml-0-to-100/blob/main/notebooks/06-credit-risk.ipynb) · [Starter notebook](https://github.com/404rush/ml-0-to-100/blob/main/notebooks/06-credit-risk.ipynb) · [Solution notebook](https://github.com/404rush/ml-0-to-100/blob/main/solutions/06-credit-risk.ipynb)
+[Open in Colab](https://colab.research.google.com/github/404rush/ml-0-to-100/blob/main/notebooks/06-credit-risk.ipynb) · [Starter notebook](https://github.com/404rush/ml-0-to-100/blob/main/notebooks/06-credit-risk.ipynb) · [Solution notebook](https://github.com/404rush/ml-0-to-100/blob/main/solutions/06-credit-risk.ipynb) · [Solution as .py](https://github.com/404rush/ml-0-to-100/blob/main/solutions/06-credit-risk.py)
 
 | | |
 |---|---|
@@ -13,7 +13,7 @@ description: Estimate the risk of a missed payment, check whether the probabilit
 | You learn | Precision-recall trade-offs, calibration, cost-based decisions, explaining a model, checking fairness |
 | Data | Default of Credit Card Clients, 30,000 customers of a bank in Taiwan in 2005 |
 | Time | 8 to 10 days, about an hour a day |
-| Before this | [Project 2](02-customer-churn.md) and [Project 5](05-bike-rentals.md) (for gradient boosting) |
+| Before this | [Project 2](02-customer-churn.md), [Project 3](03-spam-messages.md) (for average precision) and [Project 5](05-bike-rentals.md) (for gradient boosting) |
 
 > **For learning only.** This model must not be used to decide about anyone's credit. The data is from one bank in 2005, during a credit card crisis. In most countries, lending decisions fall under strict laws on discrimination, explanation and privacy. A model like this one meets none of them.
 
@@ -108,13 +108,15 @@ This happens in real projects all the time. Write it down, ask the owner of the 
 </details>
 
 ```python
-credit = credit.drop(columns="ID").drop_duplicates().reset_index(drop=True)
+credit = credit.drop(columns="ID", errors="ignore").drop_duplicates().reset_index(drop=True)
 print("Rows left:", len(credit))
 ```
 
 ```text title="Output"
 Rows left: 29965
 ```
+
+`errors="ignore"` keeps pandas quiet if the column is already gone, so you can run the cell again.
 
 ### Task 1.2: Privacy
 
@@ -131,7 +133,7 @@ Not fully. Age, sex, education, marital status, credit limit and twelve exact am
 
 ## Day 2: Which columns may you use?
 
-Using sex, marital status or age to decide about credit is forbidden or restricted in many places. Leave them out of the model from the start, and keep them aside for the fairness check on Day 7.
+Using sex, marital status or age to decide about credit is forbidden or restricted in many places. Leave them out of the model from the start, and keep them aside for the fairness check on Day 7. Education is not on every such list, but it is closely tied to family background, and this file has codes for it that nobody explains. So it stays out too.
 
 ```python
 from sklearn.model_selection import train_test_split
@@ -212,6 +214,8 @@ Write `add_features(table)` that returns a copy with four new columns:
 - `paid_share`: `PAY_AMT1` divided by `BILL_AMT2`. The payment in September settles the bill from August. Use 1 where the bill is 0 or negative, and cap the value at 1
 - `months_late`: how many of the six `PAY` columns are 1 or more
 - `worst_delay`: the highest of the six `PAY` columns
+
+Then replace both tables: `X_train = add_features(X_train)` and the same for `X_test`.
 
 <details markdown="1">
 <summary>Hint</summary>
@@ -332,6 +336,8 @@ The Brier score measures this together with the ranking. It is the average of (p
 
 Get honest probabilities for the balanced forest and for gradient boosting with `cross_val_predict`. Draw both calibration curves in one chart.
 
+Keep the probabilities in a dictionary `chances`, with the names of the models as keys. Later steps use it.
+
 <details markdown="1">
 <summary>Hint</summary>
 
@@ -429,6 +435,8 @@ These costs are invented for practice. In a bank, finding them out is a project 
 
 Compute the total cost for thresholds from 0.02 to 0.90, using the probabilities of gradient boosting. Is the cheapest one near 0.167? What does the bank pay at 0.5, and with no model at all?
 
+Put the cost into a function `total_cost(truth, flagged)`. Later steps use it.
+
 <details markdown="1">
 <summary>Solution</summary>
 
@@ -488,6 +496,8 @@ Use 0.17 from here on. It comes from the costs and not from searching for a luck
 ### Task 6.1: The final test
 
 Train gradient boosting on all training rows. On the test set, print average precision, ROC-AUC, Brier score, precision and recall at 0.17, and the cost per customer with the model and with nobody flagged.
+
+Later steps use `final_model` and `flagged`, which is `True` for each test customer at or above 0.17.
 
 <details markdown="1">
 <summary>Solution</summary>

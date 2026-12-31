@@ -24,7 +24,13 @@ jobs:
           python-version: "3.13"
           cache: pip
       - run: pip install -r requirements.txt -r requirements-site.txt
-      - run: python scripts/build_notebooks.py --run
+      - name: Run the projects, with a second try in case a data server is down
+        run: python scripts/build_notebooks.py --run || (sleep 300 && python scripts/build_notebooks.py --run)
+      - name: Show which printed numbers changed
+        if: always()
+        run: |
+          echo "Differences are normal with new library versions. Check that the text still fits." >> "$GITHUB_STEP_SUMMARY"
+          { echo '```diff'; git diff --unified=0 -- docs/projects; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
   app:
     runs-on: ubuntu-latest

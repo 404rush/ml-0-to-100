@@ -23,16 +23,27 @@ print((bikes["casual"] + bikes["registered"] == bikes["cnt"]).all())
 # %% Task 1.2: Are hours missing?
 
 bikes["time"] = bikes["dteday"] + pd.to_timedelta(bikes["hr"], unit="h")
+print(bikes["time"].iloc[[0, 1, 2]].to_list())
 
 print("Expected:", 731 * 24)
 print("Found:   ", len(bikes))
 print("In time order:", bikes["time"].is_monotonic_increasing)
 
-# %% Day 2: Patterns in time
+# %% Day 2: Split, then explore
+
+# %% Split in time order
+
+cutoff = pd.Timestamp("2012-10-01")
+
+train = bikes[bikes["time"] < cutoff].reset_index(drop=True)
+test = bikes[bikes["time"] >= cutoff].reset_index(drop=True)
+
+print("Training:", train["time"].min(), "to", train["time"].max(), len(train), "rows")
+print("Test:    ", test["time"].min(), "to", test["time"].max(), len(test), "rows")
 
 # %% Task 2.1: The shape of a day
 
-by_hour = bikes.groupby(["hr", "workingday"])["cnt"].mean().unstack()
+by_hour = train.groupby(["hr", "workingday"])["cnt"].mean().unstack()
 by_hour.columns = ["Weekend or holiday", "Working day"]
 
 by_hour.plot(figsize=(9, 4.5), marker="o", markersize=4)
@@ -43,7 +54,7 @@ plt.show()
 
 # %% Task 2.2: The long view
 
-weekly = bikes.set_index("time")["cnt"].resample("W").sum().iloc[1:-1]
+weekly = train.set_index("time")["cnt"].resample("W").sum().iloc[1:]
 
 plt.figure(figsize=(10, 4))
 plt.plot(weekly.index, weekly.values)
@@ -52,15 +63,7 @@ plt.ylabel("Rentals")
 plt.ylim(0)
 plt.show()
 
-# %% Day 3: Split in time order
-
-cutoff = pd.Timestamp("2012-10-01")
-
-train = bikes[bikes["time"] < cutoff].reset_index(drop=True)
-test = bikes[bikes["time"] >= cutoff].reset_index(drop=True)
-
-print("Training:", train["time"].min(), "to", train["time"].max(), len(train), "rows")
-print("Test:    ", test["time"].min(), "to", test["time"].max(), len(test), "rows")
+# %% Day 3: Folds in time order
 
 from sklearn.model_selection import TimeSeriesSplit
 
@@ -72,32 +75,69 @@ for number, (past, future) in enumerate(folds.split(train), start=1):
 
 # %% Day 4: Baselines for time
 
-# %% Task 4.1: Score both baselines on the four folds
+all_folds = list(folds.split(train))
+past, future = all_folds[-1]
+
+past_rows = train.iloc[past]
+future_rows = train.iloc[future]
+print(len(past_rows), "rows to learn from,", len(future_rows), "rows to predict")
+
+# %% Joining two tables
+
+averages = past_rows.groupby(["hr", "workingday"], as_index=False)["cnt"].mean()
+averages = averages.rename(columns={"cnt": "average_guess"})
+print(averages.head(3))
+
+future_rows = train.iloc[future].merge(averages, on=["hr", "workingday"], how="left")
+print(future_rows[["time", "workingday", "cnt", "average_guess"]].head(3))
+
+# %% Task 4.1: How wrong is the average?
 
 from sklearn.metrics import mean_absolute_error
 
-results = {}
+print(round(mean_absolute_error(future_rows["cnt"], future_rows["average_guess"]), 1))
+
+# %% Looking up values by time
+
 rentals_at = bikes.set_index("time")["cnt"]
+
+wanted = pd.to_datetime(["2011-01-01 13:00", "2011-01-02 05:00"])
+print(rentals_at.reindex(wanted))
+
+# %% Task 4.2: The same hour last week
+
+from sklearn.metrics import mean_absolute_error
+
+week_before = future_rows["time"] - pd.Timedelta(days=7)
+last_week = rentals_at.reindex(week_before).to_numpy()
+last_week = np.where(np.isnan(last_week), future_rows["average_guess"], last_week)
+
+print(round(mean_absolute_error(future_rows["cnt"], last_week), 1))
+
+# %% All four folds
+
+from sklearn.metrics import mean_absolute_error
+
 average_errors = []
 last_week_errors = []
 
-for past, future in folds.split(train):
+for past, future in all_folds:
     past_rows = train.iloc[past]
-    future_rows = train.iloc[future]
-
-    table = past_rows.groupby(["hr", "workingday"])["cnt"].mean().rename("guess").reset_index()
-    average_guess = future_rows.merge(table, on=["hr", "workingday"], how="left")["guess"].to_numpy()
+    averages = past_rows.groupby(["hr", "workingday"], as_index=False)["cnt"].mean()
+    averages = averages.rename(columns={"cnt": "average_guess"})
+    future_rows = train.iloc[future].merge(averages, on=["hr", "workingday"], how="left")
 
     week_before = future_rows["time"] - pd.Timedelta(days=7)
-    last_week_guess = rentals_at.reindex(week_before).to_numpy()
-    last_week_guess = np.where(np.isnan(last_week_guess), average_guess, last_week_guess)
+    last_week = rentals_at.reindex(week_before).to_numpy()
+    last_week = np.where(np.isnan(last_week), future_rows["average_guess"], last_week)
 
-    average_errors.append(mean_absolute_error(future_rows["cnt"], average_guess))
-    last_week_errors.append(mean_absolute_error(future_rows["cnt"], last_week_guess))
+    average_errors.append(mean_absolute_error(future_rows["cnt"], future_rows["average_guess"]))
+    last_week_errors.append(mean_absolute_error(future_rows["cnt"], last_week))
 
-results["Average for hour and kind of day"] = np.mean(average_errors)
-results["Same hour last week"] = np.mean(last_week_errors)
-
+results = {
+    "Average for hour and kind of day": np.mean(average_errors),
+    "Same hour last week": np.mean(last_week_errors),
+}
 for name, error in results.items():
     print(f"{name}: {error:.1f}")
 
@@ -129,23 +169,22 @@ def make_features(rows):
     features["days"] = (rows["dteday"] - pd.Timestamp("2011-01-01")).dt.days
     return features
 
-
 X_train = make_features(train)
 y_train = train["cnt"]
 print(X_train.shape)
 
-# %% Task 5.2: Linear regression
-
-from sklearn.linear_model import LinearRegression
 from sklearn.model_selection import cross_val_score
 
 
-def evaluate(name, model, features=X_train):
-    scores = cross_val_score(model, features, y_train, cv=folds,
+def evaluate(name, model):
+    scores = cross_val_score(model, X_train, y_train, cv=folds,
                              scoring="neg_mean_absolute_error")
     results[name] = -scores.mean()
     print(f"{name}: {results[name]:.1f}  folds {(-scores).round(1)}")
 
+# %% Task 5.2: Linear regression
+
+from sklearn.linear_model import LinearRegression
 
 evaluate("Linear regression", LinearRegression())
 
@@ -176,8 +215,12 @@ for name, model in [("normal loss", normal_model), ("poisson loss", poisson_mode
 from sklearn.model_selection import GridSearchCV
 
 search = GridSearchCV(
-    HistGradientBoostingRegressor(loss="poisson", max_iter=300, random_state=42),
-    {"learning_rate": [0.03, 0.1, 0.2], "max_leaf_nodes": [15, 31]},
+    HistGradientBoostingRegressor(max_iter=300, random_state=42),
+    {
+        "loss": ["squared_error", "poisson"],
+        "learning_rate": [0.03, 0.1],
+        "max_leaf_nodes": [15, 31],
+    },
     cv=folds,
     scoring="neg_mean_absolute_error",
 )
@@ -185,12 +228,17 @@ search.fit(X_train, y_train)
 
 results["Gradient boosting, tuned"] = -search.best_score_
 print(search.best_params_)
+
+best = search.best_index_
+print("Folds:", [round(float(-search.cv_results_[f"split{n}_test_score"][best]), 1) for n in range(4)])
 print()
 print(pd.Series(results).sort_values().round(1))
 
 # %% Day 7: Test on the last three months
 
 # %% Task 7.1: The final score
+
+from sklearn.metrics import mean_absolute_error
 
 X_test = make_features(test)
 y_test = test["cnt"]
@@ -244,7 +292,8 @@ plt.show()
 # %% Task 8.1: Do it wrong on purpose
 
 from sklearn.base import clone
-from sklearn.model_selection import KFold
+from sklearn.metrics import mean_absolute_error
+from sklearn.model_selection import KFold, cross_val_score
 
 shuffled = -cross_val_score(
     clone(final_model), X_train, y_train,

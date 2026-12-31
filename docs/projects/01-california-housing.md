@@ -5,7 +5,7 @@ description: Predict house values from census data and learn the full regression
 
 # Project 1: California housing prices
 
-[Open in Colab](https://colab.research.google.com/github/404rush/ml-0-to-100/blob/main/notebooks/01-california-housing.ipynb) · [Starter notebook](https://github.com/404rush/ml-0-to-100/blob/main/notebooks/01-california-housing.ipynb) · [Solution notebook](https://github.com/404rush/ml-0-to-100/blob/main/solutions/01-california-housing.ipynb)
+[Open in Colab](https://colab.research.google.com/github/404rush/ml-0-to-100/blob/main/notebooks/01-california-housing.ipynb) · [Starter notebook](https://github.com/404rush/ml-0-to-100/blob/main/notebooks/01-california-housing.ipynb) · [Solution notebook](https://github.com/404rush/ml-0-to-100/blob/main/solutions/01-california-housing.ipynb) · [Solution as .py](https://github.com/404rush/ml-0-to-100/blob/main/solutions/01-california-housing.py)
 
 | | |
 |---|---|
@@ -13,7 +13,7 @@ description: Predict house values from census data and learn the full regression
 | You learn | Regression, preprocessing, pipelines, cross-validation, tuning, saving a model |
 | Data | California Housing, 20,640 areas from the 1990 US census |
 | Time | 7 to 10 days, about an hour a day |
-| Before this | [Project 0](00-penguins.md), or some Python and pandas |
+| Before this | [Project 0](00-penguins.md). If you skipped it, look at [its Days 5 and 6](00-penguins.md#day-5-numbers-in-bulk-with-numpy) |
 
 This is a regression problem, because the answer is a number. Each row describes a census block group, which is an area of roughly 600 to 3,000 people. So the model says something about areas, and it cannot price one particular house. The data is from 1990, so the values have nothing to do with prices today.
 
@@ -244,7 +244,7 @@ plt.show()
 
 ![Map of California made of dots. The coast near San Francisco and Los Angeles is the most expensive](../assets/figures/p01-map.png)
 
-The shape of California appears. The expensive areas lie along the coast, around San Francisco and Los Angeles. So location matters, but not as a straight line: going west makes prices rise in one place and does nothing in another. Remember this on Day 5.
+The shape of California appears. The expensive areas lie along the coast, around San Francisco and Los Angeles. So location matters, but not as a straight line: going west makes prices rise in one place and does nothing in another. Remember this on Day 6.
 
 </details>
 
@@ -311,7 +311,8 @@ def evaluate(name, model, features):
         "RMSE": -scores["test_neg_root_mean_squared_error"].mean(),
         "R2": scores["test_r2"].mean(),
     }
-    print(name, {metric: round(float(value), 3) for metric, value in results[name].items()})
+    row = results[name]
+    print(f"{name}: MAE {row['MAE']:.3f}, RMSE {row['RMSE']:.3f}, R2 {row['R2']:.3f}")
 ```
 
 - `cv=5` asks for five folds.
@@ -333,7 +334,7 @@ print(f"Average error: ${results['Baseline']['MAE'] * 100_000:,.0f}")
 ```
 
 ```text title="Output"
-Baseline {'MAE': 0.914, 'RMSE': 1.156, 'R2': -0.0}
+Baseline: MAE 0.914, RMSE 1.156, R2 -0.000
 Average error: $91,395
 ```
 
@@ -373,7 +374,7 @@ evaluate("Linear regression", linear_model, X_train)
 ```
 
 ```text title="Output"
-Linear regression {'MAE': 0.529, 'RMSE': 0.721, 'R2': 0.611}
+Linear regression: MAE 0.529, RMSE 0.721, R2 0.611
 ```
 
 This dataset has no missing values, so the imputer has nothing to do today. It is there because the next batch of data may have some.
@@ -453,14 +454,14 @@ for step in range(1, 1001):
     bias = bias - learning_rate * 2 * error.mean()
 
     if step in (1, 10, 100, 1000):
-        loss = (error**2).mean()
+        loss = ((weight * x_toy + bias - y_toy) ** 2).mean()
         print(f"step {step:4d}  loss {loss:9.5f}  weight {weight:.3f}  bias {bias:.3f}")
 ```
 
 ```text title="Output"
-step    1  loss  57.00000  weight 2.500  bias 0.700
-step   10  loss   0.02298  weight 2.097  bias 0.651
-step  100  loss   0.00107  weight 2.021  bias 0.925
+step    1  loss   1.94000  weight 2.500  bias 0.700
+step   10  loss   0.02221  weight 2.097  bias 0.651
+step  100  loss   0.00103  weight 2.021  bias 0.925
 step 1000  loss   0.00000  weight 2.000  bias 1.000
 ```
 
@@ -515,7 +516,7 @@ print("RMSE on its own training rows:", round(float(train_rmse), 3))
 ```
 
 ```text title="Output"
-Full tree {'MAE': 0.464, 'RMSE': 0.724, 'R2': 0.607}
+Full tree: MAE 0.464, RMSE 0.724, R2 0.607
 RMSE on its own training rows: 0.0
 ```
 
@@ -536,7 +537,7 @@ evaluate("Small tree", small_tree, X_train)
 ```
 
 ```text title="Output"
-Small tree {'MAE': 0.438, 'RMSE': 0.637, 'R2': 0.696}
+Small tree: MAE 0.438, RMSE 0.637, R2 0.696
 ```
 
 Yes. The small tree is worse on the training rows and better on new ones, which is what counts.
@@ -555,7 +556,7 @@ evaluate("Random forest", forest, X_train)
 ```
 
 ```text title="Output"
-Random forest {'MAE': 0.333, 'RMSE': 0.511, 'R2': 0.805}
+Random forest: MAE 0.333, RMSE 0.511, R2 0.805
 ```
 
 - `n_estimators=100` is the number of trees.
@@ -615,7 +616,7 @@ evaluate("Random forest, new features", forest, X_train_more)
 ```
 
 ```text title="Output"
-Random forest, new features {'MAE': 0.334, 'RMSE': 0.512, 'R2': 0.804}
+Random forest, new features: MAE 0.334, RMSE 0.512, R2 0.804
 ```
 
 Each new value uses only numbers from its own row, so nothing leaks between training and test.
@@ -632,7 +633,7 @@ evaluate("Linear regression, new features", linear_model, X_train_more)
 ```
 
 ```text title="Output"
-Linear regression, new features {'MAE': 0.485, 'RMSE': 0.682, 'R2': 0.651}
+Linear regression, new features: MAE 0.485, RMSE 0.682, R2 0.651
 ```
 
 Here the improvement is larger. A linear model cannot divide one column by another, so handing it the ratio gives it something new.
@@ -713,6 +714,8 @@ All decisions are made. Now, and only now, use the test set. You get one honest 
 ### Task 8.1: The final score
 
 Use `forest_search.best_estimator_` to predict `X_test`. Print MAE, RMSE and R².
+
+Later steps use `final_model` and `test_predictions`.
 
 <details markdown="1">
 <summary>Hint</summary>

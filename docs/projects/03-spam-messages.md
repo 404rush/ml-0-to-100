@@ -5,7 +5,7 @@ description: Turn text into numbers and build a spam filter for text messages.
 
 # Project 3: Spam messages
 
-[Open in Colab](https://colab.research.google.com/github/404rush/ml-0-to-100/blob/main/notebooks/03-spam-messages.ipynb) · [Starter notebook](https://github.com/404rush/ml-0-to-100/blob/main/notebooks/03-spam-messages.ipynb) · [Solution notebook](https://github.com/404rush/ml-0-to-100/blob/main/solutions/03-spam-messages.ipynb)
+[Open in Colab](https://colab.research.google.com/github/404rush/ml-0-to-100/blob/main/notebooks/03-spam-messages.ipynb) · [Starter notebook](https://github.com/404rush/ml-0-to-100/blob/main/notebooks/03-spam-messages.ipynb) · [Solution notebook](https://github.com/404rush/ml-0-to-100/blob/main/solutions/03-spam-messages.ipynb) · [Solution as .py](https://github.com/404rush/ml-0-to-100/blob/main/solutions/03-spam-messages.py)
 
 | | |
 |---|---|
@@ -354,7 +354,7 @@ dtype: float64
 
 ## Day 4: TF-IDF and logistic regression
 
-Counting treats every word alike. "you" appears in half of all messages and says little, while "claim" is rare and says a lot. TF-IDF corrects this:
+Counting treats every word alike. "you" appears in more than a quarter of all messages and says little, while "claim" is rare and says a lot. TF-IDF corrects this:
 
 - TF, term frequency: how often the word occurs in this message.
 - IDF, inverse document frequency: a weight that is large for words found in few messages.
@@ -381,10 +381,11 @@ In the first message, "prize" now has a higher value than "free", "call" and "no
 
 ### Task 4.1: Compare
 
-Evaluate these two and print a table with all results:
+Evaluate these three and print a table with all results. Each one changes a single thing, so that you can see what helped:
 
 1. TF-IDF with `LogisticRegression(max_iter=1000)`
-2. TF-IDF with `LogisticRegression(C=30, max_iter=1000)`, using single words and pairs of words: `TfidfVectorizer(ngram_range=(1, 2))`
+2. The same with `C=30`
+3. The same with `C=30`, and pairs of words as well: `TfidfVectorizer(ngram_range=(1, 2))`
 
 <details markdown="1">
 <summary>Hint</summary>
@@ -399,6 +400,8 @@ Evaluate these two and print a table with all results:
 ```python
 evaluate("Logistic, TF-IDF", make_pipeline(
     TfidfVectorizer(), LogisticRegression(max_iter=1000)))
+evaluate("Logistic, C=30", make_pipeline(
+    TfidfVectorizer(), LogisticRegression(C=30, max_iter=1000)))
 evaluate("Logistic, pairs, C=30", make_pipeline(
     TfidfVectorizer(ngram_range=(1, 2)), LogisticRegression(C=30, max_iter=1000)))
 
@@ -408,18 +411,20 @@ print(pd.DataFrame(results).T.round(3))
 
 ```text title="Output"
 Logistic, TF-IDF {'accuracy': 0.965, 'precision': 0.992, 'recall': 0.73, 'avg_precision': 0.967}
+Logistic, C=30 {'accuracy': 0.983, 'precision': 0.975, 'recall': 0.887, 'avg_precision': 0.972}
 Logistic, pairs, C=30 {'accuracy': 0.984, 'precision': 0.968, 'recall': 0.9, 'avg_precision': 0.976}
 
                        accuracy  precision  recall  avg_precision
 Random guesses            0.772      0.130   0.142          0.127
 Naive Bayes, counts       0.984      0.967   0.904          0.955
 Logistic, TF-IDF          0.965      0.992   0.730          0.967
+Logistic, C=30            0.983      0.975   0.887          0.972
 Logistic, pairs, C=30     0.984      0.968   0.900          0.976
 ```
 
-With the default `C=1` the model holds back so much that it misses more than a quarter of the spam. With `C=30` it misses about a tenth. A pair such as "call now" keeps a little of the word order that a bag of words throws away.
+With the default `C=1` the model holds back so much that it misses more than a quarter of the spam. `C=30` brings most of the gain. The pairs add a little more, because a pair such as "call now" keeps some of the word order that a bag of words throws away.
 
-All three real models have an accuracy above 0.96. The differences show in precision and recall.
+All the real models have an accuracy above 0.96. The differences show in precision and recall.
 
 </details>
 
@@ -432,6 +437,8 @@ In a spam filter the two errors are very different. A spam message in the inbox 
 ### Task 5.1: Find the threshold
 
 The goal is a precision of at least 0.99 on the training messages. Use the logistic model with pairs. Get honest probabilities with `cross_val_predict`, then find the lowest threshold that reaches the goal.
+
+Later steps use `spam_model` (the pipeline) and `threshold`.
 
 <details markdown="1">
 <summary>Hint</summary>
@@ -494,6 +501,8 @@ At this threshold about 1 in 100 messages in the spam folder is a real one, and 
 ### Task 6.1: Test once
 
 Train `spam_model` on all training messages, apply `threshold` to the test messages, and print precision, recall and the confusion matrix.
+
+Later steps use `test_spam`, with 1 for each test message that the filter calls spam and 0 for the others.
 
 <details markdown="1">
 <summary>Solution</summary>
@@ -666,6 +675,7 @@ Almost no word is in the vocabulary, so the row is nearly all zeros and the mode
 
 - The messages are more than ten years old, mostly in English, and from a few countries.
 - Spam that avoids the usual words gets through.
+- You removed exact copies, but near-copies are still there. The same advert with another phone number can be in training and in the test, so the score is a little too good.
 - Private messages are personal data. The people who collected this set asked volunteers or used public sources. Do the same: never train on private messages without permission.
 
 ## Checklist
@@ -681,6 +691,7 @@ Almost no word is in the vocabulary, so the row is nearly all zeros and the mode
 
 ## Try more
 
+- Before you look for duplicates, turn the text into lower case and every digit into `0`. How many more copies do you find, and what happens to the recall?
 - Add a feature for the length of the message, or whether it has a digit, next to the TF-IDF columns. `FeatureUnion` in scikit-learn can join them.
 - Collect 20 spam messages from your own phone. How many does the filter catch?
 - Continue with the [Support Ticket Router](https://pocket-ml.vercel.app/#/tickets) in Pocket ML, a text project with several classes.

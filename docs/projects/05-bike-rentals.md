@@ -5,7 +5,7 @@ description: Predict how many bikes are rented each hour, and learn to validate 
 
 # Project 5: Bike rentals
 
-[Open in Colab](https://colab.research.google.com/github/404rush/ml-0-to-100/blob/main/notebooks/05-bike-rentals.ipynb) · [Starter notebook](https://github.com/404rush/ml-0-to-100/blob/main/notebooks/05-bike-rentals.ipynb) · [Solution notebook](https://github.com/404rush/ml-0-to-100/blob/main/solutions/05-bike-rentals.ipynb)
+[Open in Colab](https://colab.research.google.com/github/404rush/ml-0-to-100/blob/main/notebooks/05-bike-rentals.ipynb) · [Starter notebook](https://github.com/404rush/ml-0-to-100/blob/main/notebooks/05-bike-rentals.ipynb) · [Solution notebook](https://github.com/404rush/ml-0-to-100/blob/main/solutions/05-bike-rentals.ipynb) · [Solution as .py](https://github.com/404rush/ml-0-to-100/blob/main/solutions/05-bike-rentals.py)
 
 | | |
 |---|---|
@@ -100,14 +100,25 @@ Ask this about every feature: would I know this value at the moment I make the p
 
 ### Task 1.2: Are hours missing?
 
+Date and hour are in two columns. Join them into one column `time`, which you will need all through this project:
+
+```python
+bikes["time"] = bikes["dteday"] + pd.to_timedelta(bikes["hr"], unit="h")
+print(bikes["time"].iloc[[0, 1, 2]].to_list())
+```
+
+```text title="Output"
+[Timestamp('2011-01-01 00:00:00'), Timestamp('2011-01-01 01:00:00'), Timestamp('2011-01-01 02:00:00')]
+```
+
+`pd.to_timedelta` turns the hour into a length of time that can be added to the date.
+
 Two years have 731 days (2012 was a leap year). How many rows should there be, and how many are there?
 
 <details markdown="1">
 <summary>Solution</summary>
 
 ```python
-bikes["time"] = bikes["dteday"] + pd.to_timedelta(bikes["hr"], unit="h")
-
 print("Expected:", 731 * 24)
 print("Found:   ", len(bikes))
 print("In time order:", bikes["time"].is_monotonic_increasing)
@@ -119,7 +130,7 @@ Found:    17379
 In time order: True
 ```
 
-165 hours are missing. They are hours without any rental, mostly at night or during storms. `pd.to_timedelta` turns the hour into a length of time that can be added to the date.
+165 hours are missing. They are hours without any rental, mostly at night or during storms.
 
 This matters later: the row 24 places above is not always the same hour of the day before.
 
@@ -127,73 +138,9 @@ This matters later: the row 24 places above is not always the same hour of the d
 
 ---
 
-## Day 2: Patterns in time
+## Day 2: Split, then explore
 
-### Task 2.1: The shape of a day
-
-Plot the average `cnt` for each hour, with one line for working days and one for the other days.
-
-<details markdown="1">
-<summary>Hint</summary>
-
-`bikes.groupby(["hr", "workingday"])["cnt"].mean().unstack()` gives one column for each kind of day. A DataFrame has a `.plot()` method.
-
-</details>
-
-<details markdown="1">
-<summary>Solution</summary>
-
-```python
-by_hour = bikes.groupby(["hr", "workingday"])["cnt"].mean().unstack()
-by_hour.columns = ["Weekend or holiday", "Working day"]
-
-by_hour.plot(figsize=(9, 4.5), marker="o", markersize=4)
-plt.title("Average rentals by hour")
-plt.xlabel("Hour of the day")
-plt.ylabel("Rentals")
-plt.show()
-```
-
-![Two lines. Working days peak at 8 and 17, other days have one wide hump in the afternoon](../assets/figures/p05-hours.png)
-
-Working days have two peaks, at 8 and at 17, when people go to work and back. On other days there is one wide hump in the afternoon. So the effect of the hour depends on the kind of day. When the effect of one feature depends on another, that is called an interaction.
-
-</details>
-
-### Task 2.2: The long view
-
-Plot the total rentals per week over the two years.
-
-<details markdown="1">
-<summary>Hint</summary>
-
-`bikes.set_index("time")["cnt"].resample("W").sum()` adds up by calendar week. The first and the last week are not complete, so cut them off with `.iloc[1:-1]`.
-
-</details>
-
-<details markdown="1">
-<summary>Solution</summary>
-
-```python
-weekly = bikes.set_index("time")["cnt"].resample("W").sum().iloc[1:-1]
-
-plt.figure(figsize=(10, 4))
-plt.plot(weekly.index, weekly.values)
-plt.title("Rentals per week")
-plt.ylabel("Rentals")
-plt.ylim(0)
-plt.show()
-```
-
-![Weekly rentals. High in summer, low in winter, and the second year is higher than the first](../assets/figures/p05-weeks.png)
-
-There is a yearly wave, high in summer and low in winter. On top of it the service grows, and 2012 is well above 2011. A model trained on the past has never seen numbers as high as those of late summer 2012.
-
-</details>
-
----
-
-## Day 3: Split in time order
+### Split in time order
 
 If you split at random, the model trains on Tuesday 9:00 and Tuesday 11:00 and is tested on Tuesday 10:00. It can fill the gap from both sides. In real use the future has no other side. So train on the past and test on what comes after.
 
@@ -212,7 +159,75 @@ Training: 2011-01-01 00:00:00 to 2012-09-30 23:00:00 15211 rows
 Test:     2012-10-01 00:00:00 to 2012-12-31 23:00:00 2168 rows
 ```
 
-The last three months are the test set. Cross-validation needs the same care. `TimeSeriesSplit` makes folds where the scoring part always comes after the training part:
+The last three months are the test set. From here on you only look at `train`.
+
+### Task 2.1: The shape of a day
+
+Plot the average `cnt` for each hour in `train`, with one line for working days and one for the other days.
+
+<details markdown="1">
+<summary>Hint</summary>
+
+`train.groupby(["hr", "workingday"])["cnt"].mean().unstack()` gives one column for each kind of day. A DataFrame has a `.plot()` method.
+
+</details>
+
+<details markdown="1">
+<summary>Solution</summary>
+
+```python
+by_hour = train.groupby(["hr", "workingday"])["cnt"].mean().unstack()
+by_hour.columns = ["Weekend or holiday", "Working day"]
+
+by_hour.plot(figsize=(9, 4.5), marker="o", markersize=4)
+plt.title("Average rentals by hour")
+plt.xlabel("Hour of the day")
+plt.ylabel("Rentals")
+plt.show()
+```
+
+![Two lines. Working days peak at 8 and 17, other days have one wide hump in the afternoon](../assets/figures/p05-hours.png)
+
+Working days have two peaks, at 8 and at 17, when people go to work and back. On other days there is one wide hump in the afternoon. So the effect of the hour depends on the kind of day. When the effect of one feature depends on another, that is called an interaction.
+
+</details>
+
+### Task 2.2: The long view
+
+Plot the total rentals per week in `train`.
+
+<details markdown="1">
+<summary>Hint</summary>
+
+`train.set_index("time")["cnt"].resample("W").sum()` adds up by calendar week. The first week is not complete, so cut it off with `.iloc[1:]`.
+
+</details>
+
+<details markdown="1">
+<summary>Solution</summary>
+
+```python
+weekly = train.set_index("time")["cnt"].resample("W").sum().iloc[1:]
+
+plt.figure(figsize=(10, 4))
+plt.plot(weekly.index, weekly.values)
+plt.title("Rentals per week")
+plt.ylabel("Rentals")
+plt.ylim(0)
+plt.show()
+```
+
+![Weekly rentals. High in summer, low in winter, and the second year is higher than the first](../assets/figures/p05-weeks.png)
+
+There is a yearly wave, high in summer and low in winter. On top of it the service grows, and 2012 is well above 2011. Keep the growth in mind. A model that learns from 2011 has never seen numbers as high as those of 2012.
+
+</details>
+
+---
+
+## Day 3: Folds in time order
+
+Cross-validation needs the same care as the split. `TimeSeriesSplit` makes folds where the scoring part always comes after the training part:
 
 ```text
 fold 1   [train][score]
@@ -249,14 +264,59 @@ fold 4: train until 2012-08-19, score 2012-08-20 to 2012-09-30
 - the average for this hour and this kind of day
 - the value from the same hour one week ago
 
-### Task 4.1: Score both baselines on the four folds
+Start with a single fold, the last one. The loop over all folds comes at the end of the day.
 
-Use the MAE. Store the results in a dictionary `results`.
+```python
+all_folds = list(folds.split(train))
+past, future = all_folds[-1]
+
+past_rows = train.iloc[past]
+future_rows = train.iloc[future]
+print(len(past_rows), "rows to learn from,", len(future_rows), "rows to predict")
+```
+
+```text title="Output"
+14203 rows to learn from, 1008 rows to predict
+```
+
+`folds.split(train)` gives two lists of row positions for each fold, and `iloc` picks those rows.
+
+### Joining two tables
+
+The first baseline needs the average for each hour and kind of day, and then the right average next to each future row. `merge` does the second part. It joins two tables on the columns that you name.
+
+```python
+averages = past_rows.groupby(["hr", "workingday"], as_index=False)["cnt"].mean()
+averages = averages.rename(columns={"cnt": "average_guess"})
+print(averages.head(3))
+
+future_rows = train.iloc[future].merge(averages, on=["hr", "workingday"], how="left")
+print(future_rows[["time", "workingday", "cnt", "average_guess"]].head(3))
+```
+
+```text title="Output"
+   hr  workingday  average_guess
+0   0           0      85.823529
+1   0           1      34.894089
+2   1           0      64.748663
+                 time  workingday  cnt  average_guess
+0 2012-08-20 00:00:00           1   26      34.894089
+1 2012-08-20 01:00:00           1   10      15.985185
+2 2012-08-20 02:00:00           1    5       8.394472
+```
+
+- `as_index=False` keeps `hr` and `workingday` as normal columns, so that `merge` can find them.
+- For each future row, `merge` looks for the row in `averages` with the same hour and the same kind of day, and adds its guess.
+- `how="left"` keeps every row of the left table, even without a partner in the right one.
+
+### Task 4.1: How wrong is the average?
+
+Work out the MAE of `average_guess` on this fold.
 
 <details markdown="1">
 <summary>Hint</summary>
 
-For the first one, group the past rows by `hr` and `workingday`, take the mean of `cnt`, and join it to the future rows with `merge`. For the second, look up `time - 7 days` in a Series that has `time` as its index. Fill missing hours with the first baseline.
+`mean_absolute_error(true_values, guesses)` from `sklearn.metrics`.
 
 </details>
 
@@ -266,28 +326,95 @@ For the first one, group the past rows by `hr` and `workingday`, take the mean o
 ```python
 from sklearn.metrics import mean_absolute_error
 
-results = {}
+print(round(mean_absolute_error(future_rows["cnt"], future_rows["average_guess"]), 1))
+```
+
+```text title="Output"
+129.4
+```
+
+</details>
+
+### Looking up values by time
+
+For the second baseline, put the rentals into a Series that has the time as its index. Then you can ask for any moment.
+
+```python
 rentals_at = bikes.set_index("time")["cnt"]
+
+wanted = pd.to_datetime(["2011-01-01 13:00", "2011-01-02 05:00"])
+print(rentals_at.reindex(wanted))
+```
+
+```text title="Output"
+2011-01-01 13:00:00    94.0
+2011-01-02 05:00:00     NaN
+Name: cnt, dtype: float64
+```
+
+`reindex` returns the values in the order that you ask for. Where a time does not exist, you get `NaN`. At 5 in the morning on 2 January nobody rented a bike, so that hour is missing.
+
+This is no leak, although `rentals_at` holds all the data. You will only ask for values that are one week old, and in real use you would have those.
+
+### Task 4.2: The same hour last week
+
+Get the rentals from exactly seven days before each row of `future_rows`. Use `average_guess` where that hour is missing. What is the MAE?
+
+<details markdown="1">
+<summary>Hint</summary>
+
+`future_rows["time"] - pd.Timedelta(days=7)` gives the times. Turn the result of `reindex` into an array with `.to_numpy()`, then fill the gaps with `np.where(np.isnan(values), ..., values)`.
+
+</details>
+
+<details markdown="1">
+<summary>Solution</summary>
+
+```python
+from sklearn.metrics import mean_absolute_error
+
+week_before = future_rows["time"] - pd.Timedelta(days=7)
+last_week = rentals_at.reindex(week_before).to_numpy()
+last_week = np.where(np.isnan(last_week), future_rows["average_guess"], last_week)
+
+print(round(mean_absolute_error(future_rows["cnt"], last_week), 1))
+```
+
+```text title="Output"
+56.9
+```
+
+The array is needed because `reindex` returns a Series with other row labels than `future_rows`, and pandas matches rows by label.
+
+</details>
+
+### All four folds
+
+Now the same steps in a loop. Nothing in it is new.
+
+```python
+from sklearn.metrics import mean_absolute_error
+
 average_errors = []
 last_week_errors = []
 
-for past, future in folds.split(train):
+for past, future in all_folds:
     past_rows = train.iloc[past]
-    future_rows = train.iloc[future]
-
-    table = past_rows.groupby(["hr", "workingday"])["cnt"].mean().rename("guess").reset_index()
-    average_guess = future_rows.merge(table, on=["hr", "workingday"], how="left")["guess"].to_numpy()
+    averages = past_rows.groupby(["hr", "workingday"], as_index=False)["cnt"].mean()
+    averages = averages.rename(columns={"cnt": "average_guess"})
+    future_rows = train.iloc[future].merge(averages, on=["hr", "workingday"], how="left")
 
     week_before = future_rows["time"] - pd.Timedelta(days=7)
-    last_week_guess = rentals_at.reindex(week_before).to_numpy()
-    last_week_guess = np.where(np.isnan(last_week_guess), average_guess, last_week_guess)
+    last_week = rentals_at.reindex(week_before).to_numpy()
+    last_week = np.where(np.isnan(last_week), future_rows["average_guess"], last_week)
 
-    average_errors.append(mean_absolute_error(future_rows["cnt"], average_guess))
-    last_week_errors.append(mean_absolute_error(future_rows["cnt"], last_week_guess))
+    average_errors.append(mean_absolute_error(future_rows["cnt"], future_rows["average_guess"]))
+    last_week_errors.append(mean_absolute_error(future_rows["cnt"], last_week))
 
-results["Average for hour and kind of day"] = np.mean(average_errors)
-results["Same hour last week"] = np.mean(last_week_errors)
-
+results = {
+    "Average for hour and kind of day": np.mean(average_errors),
+    "Same hour last week": np.mean(last_week_errors),
+}
 for name, error in results.items():
     print(f"{name}: {error:.1f}")
 ```
@@ -300,8 +427,6 @@ Same hour last week: 59.5
 "Same hour last week" is a strong baseline, because it follows the season and the growth on its own. Many forecasting projects never compare against something this simple.
 
 It only works if you predict at most one week ahead. Your model below does not use last week's numbers, so you could ask it about any day for which you have a weather forecast.
-
-</details>
 
 More in the Pocket ML time series sheet: [baselines first](https://pocket-ml.vercel.app/#/timeseries/baselines-first).
 
@@ -335,11 +460,18 @@ Now 23 and 0 are next to each other.
 
 ### Task 5.1: A function for the features
 
-Write `make_features(rows)` that returns a DataFrame with:
+Write `make_features(rows)`. It takes a table such as `train` and returns a new DataFrame with:
 
 - `hr`, `weekday`, `workingday`, `holiday`, `mnth`, `weathersit`, `temp`, `hum`, `windspeed`
 - `hour_sin`, `hour_cos`, `month_sin`, `month_cos`
 - `days`, the number of days since 2011-01-01, so that a model can see the growth
+
+<details markdown="1">
+<summary>Hint</summary>
+
+Start with `features = rows[[...]].copy()` for the first group. The month works like the hour, with 12 in place of 24. Subtracting two dates gives a length of time, and `.dt.days` turns that into a number.
+
+</details>
 
 <details markdown="1">
 <summary>Solution</summary>
@@ -354,8 +486,15 @@ def make_features(rows):
     features["month_cos"] = np.cos(2 * np.pi * rows["mnth"] / 12)
     features["days"] = (rows["dteday"] - pd.Timestamp("2011-01-01")).dt.days
     return features
+```
 
+`atemp` is left out because it is almost the same as `temp`. `season` is left out because the month already says it.
 
+</details>
+
+Now build the features for the training rows:
+
+```python
 X_train = make_features(train)
 y_train = train["cnt"]
 print(X_train.shape)
@@ -365,28 +504,30 @@ print(X_train.shape)
 (15211, 14)
 ```
 
-`atemp` is left out because it is almost the same as `temp`. `season` is left out because the month already says it.
+From now on, every model is scored in the same way, so put that into a function:
 
-</details>
+```python
+from sklearn.model_selection import cross_val_score
+
+
+def evaluate(name, model):
+    scores = cross_val_score(model, X_train, y_train, cv=folds,
+                             scoring="neg_mean_absolute_error")
+    results[name] = -scores.mean()
+    print(f"{name}: {results[name]:.1f}  folds {(-scores).round(1)}")
+```
+
+`cv=folds` hands over your folds in time order. Without it, scikit-learn would cut the data into its own folds.
 
 ### Task 5.2: Linear regression
 
-Score `LinearRegression` on the four folds with `cross_val_score`, using `cv=folds`. How does it do against the baselines?
+Use `evaluate` to score `LinearRegression`. How does it do against the baselines?
 
 <details markdown="1">
 <summary>Solution</summary>
 
 ```python
 from sklearn.linear_model import LinearRegression
-from sklearn.model_selection import cross_val_score
-
-
-def evaluate(name, model, features=X_train):
-    scores = cross_val_score(model, features, y_train, cv=folds,
-                             scoring="neg_mean_absolute_error")
-    results[name] = -scores.mean()
-    print(f"{name}: {results[name]:.1f}  folds {(-scores).round(1)}")
-
 
 evaluate("Linear regression", LinearRegression())
 ```
@@ -462,7 +603,7 @@ Lowest prediction with normal loss: -7.6
 Lowest prediction with poisson loss: 6.3
 ```
 
-With the Poisson loss the model multiplies effects instead of adding them, so it can never go below zero. The normal loss has no such limit, and whether it slips below zero on these rows depends on the version of scikit-learn. It also fits the way demand behaves: rain takes away a share of the riders, not a fixed number.
+With the Poisson loss the model multiplies effects instead of adding them, so it can never go below zero. The normal loss has no such limit, and whether it slips below zero on these rows depends on the version of scikit-learn. The Poisson loss also fits the way demand behaves: rain takes away a share of the riders, not a fixed number.
 
 The average error did not improve, though. Look at the folds. Three are fine and the third is much worse than before, so one six-week period decides the result. This is why you print the folds and not only the mean.
 
@@ -470,7 +611,16 @@ The average error did not improve, though. Look at the folds. Three are fine and
 
 ### Task 6.2: Tune a little
 
-Try learning rates of 0.03, 0.1 and 0.2 with the Poisson loss. Use `GridSearchCV` with `cv=folds`. Add `max_leaf_nodes` with 15 and 31, which limits the size of each tree.
+Use `GridSearchCV` with `cv=folds` to try both losses (`"squared_error"` and `"poisson"`), learning rates of 0.03 and 0.1, and `max_leaf_nodes` of 15 and 31, which limits the size of each tree. Print the best settings and the error of the best model on each fold.
+
+Later steps use `search`.
+
+<details markdown="1">
+<summary>Hint</summary>
+
+After the search, `search.best_index_` is the row of the best settings, and `search.cv_results_["split0_test_score"]` holds the scores of all settings on the first fold.
+
+</details>
 
 <details markdown="1">
 <summary>Solution</summary>
@@ -479,8 +629,12 @@ Try learning rates of 0.03, 0.1 and 0.2 with the Poisson loss. Use `GridSearchCV
 from sklearn.model_selection import GridSearchCV
 
 search = GridSearchCV(
-    HistGradientBoostingRegressor(loss="poisson", max_iter=300, random_state=42),
-    {"learning_rate": [0.03, 0.1, 0.2], "max_leaf_nodes": [15, 31]},
+    HistGradientBoostingRegressor(max_iter=300, random_state=42),
+    {
+        "loss": ["squared_error", "poisson"],
+        "learning_rate": [0.03, 0.1],
+        "max_leaf_nodes": [15, 31],
+    },
     cv=folds,
     scoring="neg_mean_absolute_error",
 )
@@ -488,12 +642,16 @@ search.fit(X_train, y_train)
 
 results["Gradient boosting, tuned"] = -search.best_score_
 print(search.best_params_)
+
+best = search.best_index_
+print("Folds:", [round(float(-search.cv_results_[f"split{n}_test_score"][best]), 1) for n in range(4)])
 print()
 print(pd.Series(results).sort_values().round(1))
 ```
 
 ```text title="Output"
-{'learning_rate': 0.03, 'max_leaf_nodes': 15}
+{'learning_rate': 0.03, 'loss': 'poisson', 'max_leaf_nodes': 15}
+Folds: [42.5, 39.9, 57.5, 41.7]
 
 Gradient boosting, tuned             45.4
 Random forest                        45.8
@@ -505,7 +663,7 @@ Linear regression                   134.1
 dtype: float64
 ```
 
-Small steps and small trees win, and the third fold is no longer such a problem. The tuned model beats "same hour last week" by a clear margin, which is the comparison that counts. The random forest is practically level with it. That happens often, and then you can choose by speed or by how easy a model is to explain.
+Small steps and small trees win. The third fold got better but is still the worst of the four. The tuned model beats "same hour last week" by a clear margin, which is the comparison that counts. The random forest is practically level with it. That happens often, and then you can choose by speed or by how easy a model is to explain.
 
 </details>
 
@@ -517,10 +675,14 @@ Small steps and small trees win, and the third fold is no longer such a problem.
 
 Predict the test period with `search.best_estimator_`. Print the MAE of the model and of "same hour last week". Then plot one week of true and predicted values.
 
+Later steps use `final_model`, `predictions` and `y_test`.
+
 <details markdown="1">
 <summary>Solution</summary>
 
 ```python
+from sklearn.metrics import mean_absolute_error
+
 X_test = make_features(test)
 y_test = test["cnt"]
 final_model = search.best_estimator_
@@ -560,6 +722,8 @@ The model knows the double peak of working days and the single hump of the weeke
 
 Find the days with the largest average error, and compare the MAE of working days and other days.
 
+Later steps use `errors`, a table with one row per test hour that has the columns `hr` and `absolute` (the size of the error).
+
 <details markdown="1">
 <summary>Solution</summary>
 
@@ -593,7 +757,7 @@ dteday
 2012-12-08      86.7  -79.5     24     5582
 ```
 
-Look up the dates. On 30 October 2012 the city was recovering from Hurricane Sandy, the service had been closed, and only 11 hours are in the data. 23 November is the day after Thanksgiving, and 24 and 25 December need no explanation. The model has seen such days once in training, or never. For 2 October and 8 December there is no obvious reason, and it is fine to say so.
+Look up the dates. On 30 October 2012 the city was recovering from Hurricane Sandy, the service had been closed, and only 11 hours are in the data. 23 November is the day after Thanksgiving, and 24 and 25 December are Christmas. The model has seen such days once in training, or never. For 2 October and 8 December there is no obvious reason, and it is fine to say so.
 
 You cannot fix this with more trees. The model needs to be told, for example with a feature for "the day after a holiday", or a person has to step in.
 
@@ -636,7 +800,8 @@ Score the final model on the training data with ordinary shuffled 5-fold cross-v
 
 ```python
 from sklearn.base import clone
-from sklearn.model_selection import KFold
+from sklearn.metrics import mean_absolute_error
+from sklearn.model_selection import KFold, cross_val_score
 
 shuffled = -cross_val_score(
     clone(final_model), X_train, y_train,

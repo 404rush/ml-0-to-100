@@ -1,5 +1,0 @@
-# Only for building the website and the notebooks
-mkdocs==1.6.1
-mkdocs-material==9.8.2
-nbformat>=5.10
-nbclient>=0.10

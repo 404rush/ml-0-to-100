@@ -138,6 +138,8 @@ print(pd.DataFrame(values.toarray(), columns=tfidf.get_feature_names_out()).roun
 
 evaluate("Logistic, TF-IDF", make_pipeline(
     TfidfVectorizer(), LogisticRegression(max_iter=1000)))
+evaluate("Logistic, C=30", make_pipeline(
+    TfidfVectorizer(), LogisticRegression(C=30, max_iter=1000)))
 evaluate("Logistic, pairs, C=30", make_pipeline(
     TfidfVectorizer(ngram_range=(1, 2)), LogisticRegression(C=30, max_iter=1000)))
 

@@ -5,17 +5,17 @@ description: Learn the Python and pandas this workbook uses, then train a first 
 
 # Project 0: Python warm-up and your first model
 
-[Open in Colab](https://colab.research.google.com/github/404rush/ml-0-to-100/blob/main/notebooks/00-penguins.ipynb) · [Starter notebook](https://github.com/404rush/ml-0-to-100/blob/main/notebooks/00-penguins.ipynb) · [Solution notebook](https://github.com/404rush/ml-0-to-100/blob/main/solutions/00-penguins.ipynb)
+[Open in Colab](https://colab.research.google.com/github/404rush/ml-0-to-100/blob/main/notebooks/00-penguins.ipynb) · [Starter notebook](https://github.com/404rush/ml-0-to-100/blob/main/notebooks/00-penguins.ipynb) · [Solution notebook](https://github.com/404rush/ml-0-to-100/blob/main/solutions/00-penguins.ipynb) · [Solution as .py](https://github.com/404rush/ml-0-to-100/blob/main/solutions/00-penguins.py)
 
 | | |
 |---|---|
 | You build | A model that names a penguin's species from its measurements |
-| You learn | The Python used in this workbook, pandas basics, a first chart, a first model |
+| You learn | The Python used in this workbook, pandas and NumPy basics, a first chart, a first model |
 | Data | Palmer Penguins, 344 penguins from three islands |
-| Time | 3 to 5 days, about an hour a day |
+| Time | 5 to 7 days, about an hour a day |
 | Before this | Nothing. Only a working setup ([Colab](../start/setup-colab.md) or [your own computer](../start/setup-local.md)) |
 
-You have never written Python, or you wrote some long ago and forgot it. This project covers the small part of Python that the other projects need. If you already know Python, skim Day 1, do the tasks and move on.
+This project covers the part of Python that the other projects need. It starts at zero. If you already know Python, do the tasks of Days 1, 5 and 6 and read only what you get wrong.
 
 Type the code yourself instead of copying it. You will make typing mistakes, read the errors, and get used to fixing them.
 
@@ -34,13 +34,15 @@ body_mass_kg = 4.2
 is_adult = True
 
 print(island)
-print(penguin_count, body_mass_kg, is_adult)
+print(penguin_count, body_mass_kg, is_adult)  # several values at once
 ```
 
 ```text title="Output"
 Biscoe
 3 4.2 True
 ```
+
+Python ignores everything after a `#`. Such a comment is a note for people.
 
 These are the four basic types. `"Biscoe"` is a string (text, always in quotes), `3` is an integer (whole number), `4.2` is a float (decimal number) and `True` is a boolean, which is either `True` or `False`.
 
@@ -103,6 +105,15 @@ for mass in masses:
 3450 light
 ```
 
+| Comparison | Meaning |
+|---|---|
+| `a == b` | Is equal to |
+| `a != b` | Is different from |
+| `a > b`, `a < b` | Greater, smaller |
+| `a >= b`, `a <= b` | Greater or equal, smaller or equal |
+
+One `=` stores a value. Two of them, `==`, ask a question. Mixing them up is a very common mistake.
+
 The indentation is part of the language. Python uses it to know which lines belong to the loop. Use four spaces.
 
 ### Functions
@@ -120,6 +131,24 @@ print(grams_to_kg(3750))
 ```text title="Output"
 3.75
 ```
+
+The values in the brackets are called arguments. You can give them in order, or by name. Some also have a value that is used when you leave them out:
+
+```python
+def describe(mass, unit="g"):
+    return f"{mass} {unit}"
+
+
+print(describe(3750))
+print(describe(3.75, unit="kg"))
+```
+
+```text title="Output"
+3750 g
+3.75 kg
+```
+
+Library functions have many arguments of this kind. When you see `figsize=(8, 5)` later, it is the argument `figsize` with the value `(8, 5)`. Round brackets around several values make a tuple, which is a list that cannot be changed.
 
 ### Functions, methods and attributes
 
@@ -204,13 +233,40 @@ Errors look scary because they are long. Read the last line first. It has the ty
 | `KeyError: 'mass'` | A dictionary key or a table column with that name does not exist |
 | `ModuleNotFoundError` | The library is not installed. See [the fix-it page](../start/fix-it.md) |
 
+### Task 1.3: Find three mistakes
+
+Each line has one mistake. Say what it is and which error Python will show. Then type the lines and check.
+
+<!-- skip -->
+```python
+print(peguin_count)
+print("Biscoe)
+print(penguin["mas"])
+```
+
+<details markdown="1">
+<summary>Answer</summary>
+
+1. `peguin_count` has a letter missing, so Python does not know the name: `NameError`.
+2. The closing quotation mark is missing: `SyntaxError`.
+3. The key is called `"mass"`: `KeyError: 'mas'`.
+
+A `SyntaxError` stops the whole cell before the first line runs, so run the lines one at a time.
+
+</details>
+
 For more practice with the language itself, use the [Python Fundamentals sheet](https://pocket-ml.vercel.app/#/python) in Pocket ML. Its sections on [functions](https://pocket-ml.vercel.app/#/python/functions) and [loops](https://pocket-ml.vercel.app/#/python/loops) match this day.
 
 ---
 
 ## Day 2: Tables with pandas
 
-A library is code that somebody else wrote and you can import. `pandas` works with tables. By habit everybody imports it with the short name `pd`.
+A library is code that somebody else wrote. You have to import it before you can use it, and there are two ways:
+
+- `import pandas as pd` loads the library under a short name. You then write `pd.` in front of everything that comes from it.
+- `from sklearn.tree import plot_tree` picks out one thing, and you use it without anything in front.
+
+`pandas` works with tables, and by habit everybody calls it `pd`.
 
 ```python
 import pandas as pd
@@ -467,10 +523,10 @@ Accuracy: 0.905
 
 Accuracy is the share of correct answers. `max_depth=3` allows at most three questions in a row, so the tree stays simple.
 
-Is that number good? You need something to compare it with. The laziest possible model always answers with the most common species.
+To judge that number, you need something to compare it with. The laziest possible model always answers with the most common species.
 
 ```python
-most_common = y_train.value_counts().idxmax()
+most_common = y_train.value_counts().idxmax()  # the name with the highest count
 lazy_accuracy = (y_test == most_common).mean()
 print(f"Always answering {most_common}: {lazy_accuracy:.3f}")
 ```
@@ -478,6 +534,8 @@ print(f"Always answering {most_common}: {lazy_accuracy:.3f}")
 ```text title="Output"
 Always answering Adelie: 0.440
 ```
+
+`y_test == most_common` gives `True` or `False` for each penguin. Python counts `True` as 1 and `False` as 0, so the mean is the share of `True`. You will see this trick often.
 
 This is a baseline. Every project in this workbook has one. A model that cannot beat the baseline has learned nothing useful.
 
@@ -556,6 +614,262 @@ The test set has only 84 penguins, so one penguin more or less changes the accur
 
 ---
 
+## Day 5: Numbers in bulk with NumPy
+
+The last two days are the rest of the Python that the projects use. You do not have to know it by heart. Come back when you meet one of these lines.
+
+### Arrays
+
+`numpy`, short `np`, calculates with many numbers at once. Its table of numbers is called an array. With an array you do not need a loop: the calculation is done for each value.
+
+```python
+import numpy as np
+
+grams = np.array([3750, 3800, 3250, 3450, 5700])
+
+print(grams / 1000)
+print(grams > 3700)
+print((grams > 3700).sum(), "penguins above 3700 g")
+print("Mean:", grams.mean())
+print("Position of the largest:", grams.argmax())
+```
+
+```text title="Output"
+[3.75 3.8  3.25 3.45 5.7 ]
+[ True  True False False  True]
+3 penguins above 3700 g
+Mean: 3990.0
+Position of the largest: 4
+```
+
+A pandas column works in the same way. Two more functions come up often:
+
+```python
+print(np.where(grams > 3700, "heavy", "light"))
+print(np.arange(0, 1, 0.25))
+```
+
+```text title="Output"
+['heavy' 'heavy' 'light' 'light' 'heavy']
+[0.   0.25 0.5  0.75]
+```
+
+`np.where(condition, a, b)` takes `a` where the condition is true and `b` where it is not. `np.arange(start, stop, step)` counts upwards and leaves out the end.
+
+### Spread
+
+The mean alone does not say how different the values are. The standard deviation does. It is, roughly, how far a typical value lies from the mean. Many projects use it to bring columns to the same scale.
+
+```python
+print("Standard deviation:", round(grams.std(), 1))
+
+plt.figure(figsize=(7, 3.5))
+plt.hist(clean["body_mass_g"], bins=20)
+plt.axvline(clean["body_mass_g"].mean(), color="black")
+plt.title("Body mass")
+plt.xlabel("Grams")
+plt.ylabel("Penguins")
+plt.show()
+```
+
+![Histogram of body mass with a line at the mean](../assets/figures/p00-mass.png)
+
+```text title="Output"
+Standard deviation: 878.3
+```
+
+If you try `.std()` on a pandas column with the same five numbers, you get 982.0. pandas divides by one less than the number of values, which is the usual choice when your data is only a sample. With hundreds of rows you cannot see the difference.
+
+This chart is a histogram. It cuts the range into parts of equal width, called bins, and counts the values in each. The black line is the mean.
+
+### Task 5.1: Without a loop
+
+Make an array of `clean["flipper_length_mm"]`. Print how many flippers are longer than 210 mm, and their share as a percentage with one decimal.
+
+<details markdown="1">
+<summary>Hint</summary>
+
+A comparison gives an array of `True` and `False`. `.sum()` counts the `True` values and `.mean()` gives their share.
+
+</details>
+
+<details markdown="1">
+<summary>Solution</summary>
+
+```python
+flippers = np.array(clean["flipper_length_mm"])
+long_flippers = flippers > 210
+
+print(long_flippers.sum())
+print(f"{long_flippers.mean():.1%}")
+```
+
+```text title="Output"
+96
+28.8%
+```
+
+</details>
+
+### Task 5.2: Standard scores
+
+Subtract the mean from `grams` and divide by the standard deviation. What are the mean and the standard deviation of the result?
+
+<details markdown="1">
+<summary>Solution</summary>
+
+```python
+scores = (grams - grams.mean()) / grams.std()
+
+print(scores.round(2))
+print("Mean:", abs(scores.mean().round(2)), " Standard deviation:", scores.std().round(2))
+```
+
+```text title="Output"
+[-0.27 -0.22 -0.84 -0.61  1.95]
+Mean: 0.0  Standard deviation: 1.0
+```
+
+The mean is 0 and the standard deviation is 1. A score of 1.95 means "almost two standard deviations above the mean". In Project 1 a tool called `StandardScaler` does exactly this.
+
+</details>
+
+---
+
+## Day 6: Shortcuts you will meet
+
+### Several conditions, and picking cells
+
+```python
+big_gentoo = clean[(clean["species"] == "Gentoo") & (clean["body_mass_g"] > 5500)]
+print(len(big_gentoo))
+
+print(clean.loc[clean["body_mass_g"] > 6000, ["species", "body_mass_g"]])
+print(clean["species"].iloc[0])
+```
+
+```text title="Output"
+28
+    species  body_mass_g
+169  Gentoo       6300.0
+185  Gentoo       6050.0
+Adelie
+```
+
+- `&` means "and", `|` means "or". Each condition needs its own brackets.
+- `.loc[rows, columns]` picks by condition or by name.
+- `.iloc[0]` picks by position, here the first row.
+
+### Shorter loops
+
+You can build a list or a dictionary in one line. This is called a comprehension. Read it from the word `for`.
+
+```python
+kilos = [mass / 1000 for mass in masses]
+print(kilos)
+
+labels = {mass: "heavy" for mass in masses if mass >= 3700}
+print(labels)
+
+names = ["Ada", "Bo"]
+for position, name in enumerate(names):
+    print(position, name)
+for name, mass in zip(names, masses):
+    print(name, mass)
+for key, value in penguin.items():
+    print(key, "is", value)
+```
+
+```text title="Output"
+[3.75, 3.8, 3.25, 3.45]
+{3750: 'heavy', 3800: 'heavy'}
+0 Ada
+1 Bo
+Ada 3750
+Bo 3800
+species is Adelie
+island is Torgersen
+mass is 3750
+```
+
+`enumerate` gives you the position with each item. `zip` walks through two lists side by side and stops with the shorter one. `.items()` gives the key and the value of each entry in a dictionary.
+
+### Small things that look strange at first
+
+```python
+first, second = [10, 20]
+print(first, second)
+
+print(3**2)
+price = 1_250_000
+print(f"{price:,.0f} and {0.256:.1%}")
+```
+
+```text title="Output"
+10 20
+9
+1,250,000 and 25.6%
+```
+
+- A list on the right and several names on the left spread the values over the names. A name that is only `_` means "I do not need this one".
+- `**` is "to the power of".
+- `1_250_000` is the number 1250000. The underscores only help you read it.
+- `,.0f` writes a comma every three digits, and `.1%` writes a share as a percentage.
+
+### Task 6.1: A comprehension
+
+Make a list of the island names in `clean["island"].unique()` in capital letters. `"abc".upper()` gives `"ABC"`.
+
+<details markdown="1">
+<summary>Solution</summary>
+
+```python
+print([name.upper() for name in clean["island"].unique()])
+```
+
+```text title="Output"
+['TORGERSEN', 'BISCOE', 'DREAM']
+```
+
+</details>
+
+### Task 6.2: Pick and print
+
+Print the species and island of all penguins with a bill longer than 55 mm. Then use a loop with `.items()` to print each species and how many penguins it has in `clean`.
+
+<details markdown="1">
+<summary>Hint</summary>
+
+`clean.loc[condition, ["species", "island"]]` does the first part. `clean["species"].value_counts()` also has `.items()`.
+
+</details>
+
+<details markdown="1">
+<summary>Solution</summary>
+
+```python
+print(clean.loc[clean["bill_length_mm"] > 55, ["species", "island"]])
+
+for species, count in clean["species"].value_counts().items():
+    print(species, count)
+```
+
+```text title="Output"
+       species  island
+185     Gentoo  Biscoe
+253     Gentoo  Biscoe
+267     Gentoo  Biscoe
+293  Chinstrap   Dream
+339  Chinstrap   Dream
+Adelie 146
+Gentoo 119
+Chinstrap 68
+```
+
+</details>
+
+---
+
 ## Check yourself
 
 Answer first, then open.
@@ -598,10 +912,12 @@ No. It can only answer with one of the three names it saw in training. A penguin
 - [ ] I made a scatter plot with colours
 - [ ] I split the data, trained a tree and checked it on hidden rows
 - [ ] I compared the model with a baseline
+- [ ] I calculated with a NumPy array without a loop
+- [ ] I can say what a standard deviation tells me
 
 ## Try more
 
-- Change `max_depth` to 1, 2 and 10. Print the accuracy on the training rows as well as the test rows. What happens to the gap between them?
+- Change `max_depth` to 1, 2 and 10. Print the accuracy on the training rows as well as the test rows. What happens to the gap between them? (This is only for looking around. Project 1 shows how to choose such a setting without using the test rows.)
 - Predict `sex` instead of `species`. Is it easier or harder?
 
 ## Data and sources

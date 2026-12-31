@@ -24,6 +24,7 @@ Read the last line of the error first. Then look for it here.
 |---|---|
 | `NameError: name 'df' is not defined` | You skipped a cell, or the session was restarted. Run all cells from the top |
 | Results that make no sense after many changes | Restart and run all. Old variables may still be in memory |
+| A cell that found duplicates or a wrong value now finds none | You ran it a second time. The first run already cleaned the table, so all is well |
 | A cell runs and runs | Stop it. Look for `n_jobs=-1` or a large grid. Use fewer values |
 | The session crashed because of memory | Restart. Look for `.toarray()` on a large text table |
 

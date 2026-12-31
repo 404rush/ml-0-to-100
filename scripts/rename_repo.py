@@ -26,7 +26,7 @@ for path in ROOT.rglob("*"):
     text = path.read_text(encoding="utf-8")
     fresh = text.replace(current, new).replace(
         f"{old_owner}.github.io/{old_name}", f"{new_owner}.github.io/{new_name}"
-    ).replace(f"cd {old_name}\n", f"cd {new_name}\n")
+    ).replace(f"cd {old_name}\n", f"cd {new_name}\n").replace(f"`{old_name}`", f"`{new_name}`")
     if fresh != text:
         path.write_text(fresh, encoding="utf-8")
         changed += 1

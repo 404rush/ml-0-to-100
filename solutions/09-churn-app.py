@@ -77,6 +77,12 @@ print("Test ROC-AUC:", round(package["test_roc_auc"], 3))
 
 # %% Day 3: Never trust the input
 
+customer = {
+    "tenure": 2, "MonthlyCharges": 80.0, "Contract": "Month-to-month",
+    "InternetService": "Fiber optic", "OnlineSecurity": "No", "TechSupport": "No",
+    "PaymentMethod": "Electronic check", "PaperlessBilling": "Yes",
+}
+
 # %% Task 3.1: Write the check
 
 import math
@@ -110,12 +116,6 @@ def check_input(customer, package):
 
     return errors, warnings
 
-
-customer = {
-    "tenure": 2, "MonthlyCharges": 80.0, "Contract": "Month-to-month",
-    "InternetService": "Fiber optic", "OnlineSecurity": "No", "TechSupport": "No",
-    "PaymentMethod": "Electronic check", "PaperlessBilling": "Yes",
-}
 
 print(check_input(customer, package))
 print(check_input(customer | {"tenure": 200}, package))

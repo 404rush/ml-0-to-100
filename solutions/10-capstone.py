@@ -31,7 +31,8 @@ wine = pd.concat([red, white], ignore_index=True)
 print("Missing values:", wine.isna().sum().sum())
 print("Duplicate rows:", wine.duplicated().sum())
 print(wine["quality"].value_counts().sort_index().to_dict())
-print(wine.groupby("is_red")["quality"].agg(lambda grades: (grades >= 7).mean()).round(3))
+print("Good reds:  ", round((red["quality"] >= 7).mean(), 3))
+print("Good whites:", round((white["quality"] >= 7).mean(), 3))
 
 wine = wine.drop_duplicates().reset_index(drop=True)
 wine["good"] = (wine["quality"] >= 7).astype(int)
@@ -96,6 +97,19 @@ print("Good wines on the whole list:", truth.sum(), "of", len(truth))
 print("Good among 100 random bottles, on average:", round(100 * truth.mean()))
 print("Good among the 100 with most alcohol:", truth[alcohol_pick].sum())
 print("Good among the 100 chosen by the model:", truth[model_pick].sum())
+
+random = np.random.default_rng(42)
+
+for size in [300, 500]:
+    found = []
+    available = []
+    for repeat in range(500):
+        rows = random.choice(len(truth), size=size, replace=False)
+        best_rows = rows[np.argsort(-chance[rows])[:100]]
+        found.append(truth[best_rows].sum())
+        available.append(truth[rows].sum())
+    print(f"List of {size}: {np.mean(found):.0f} good among the 100 tasted, "
+          f"{np.mean(available):.0f} on the list")
 
 with_copies = pd.concat([red, white], ignore_index=True)
 copies_X = with_copies.drop(columns="quality")

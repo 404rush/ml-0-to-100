@@ -13,10 +13,10 @@ Logistic regression can only draw a straight line. The tree draws boxes. The for
 
 | Model | Good at | Needs scaling | Project |
 |---|---|---|---|
-| Linear and logistic regression | A first model, easy to explain | Yes, with regularisation | 1, 2, 3, 8 |
+| Linear and logistic regression | A first model, easy to explain | Yes, with regularisation | 1, 2, 3, 5, 6, 8, 9, 10 |
 | Decision tree | Showing its reasons | No | 0, 1, 2 |
-| Random forest | Strong results with little tuning | No | 1, 2, 5 |
-| Gradient boosting | Often the best on tables | No | 5, 6, 8 |
+| Random forest | Strong results with little tuning | No | 1, 2, 5, 6, 10 |
+| Gradient boosting | Often the best on tables | No | 5, 6, 8, 10 |
 | Naive Bayes | Text, small data, speed | No | 3 |
 | k-nearest neighbours | Small data, similarity | Yes | 4 |
 | Neural network | Images, sound, text | Yes | 4 |

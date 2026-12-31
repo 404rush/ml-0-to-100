@@ -55,6 +55,9 @@ X_train, y_train = X_train[X_train["Gr Liv Area"] <= 4000], y_train[X_train["Gr 
 X_test, y_test = X_test[X_test["Gr Liv Area"] <= 4000], y_test[X_test["Gr Liv Area"] <= 4000]
 print(X_train.shape, X_test.shape)
 
+raw_train = X_train.copy()
+raw_test = X_test.copy()
+
 # %% Task 2.2: The shape of the target
 
 fig, axes = plt.subplots(1, 2, figsize=(11, 4))
@@ -81,8 +84,8 @@ def clean(table):
     return table
 
 
-X_train = clean(X_train)
-X_test = clean(X_test)
+X_train = clean(raw_train)
+X_test = clean(raw_test)
 print(X_train["Kitchen Qual"].value_counts().sort_index())
 
 from sklearn.compose import ColumnTransformer
@@ -142,7 +145,7 @@ try_model("Linear, all columns", make_pipeline(prepare, LinearRegression()), com
 
 # %% Task 5.1: Find a good alpha
 
-from sklearn.linear_model import Lasso, Ridge
+from sklearn.linear_model import Ridge
 
 alphas = [0.1, 1, 10, 100, 1000]
 errors = []
@@ -162,6 +165,8 @@ plt.ylabel("RMSE of log price")
 plt.show()
 
 # %% Task 5.2: Lasso and the columns it keeps
+
+from sklearn.linear_model import Lasso, Ridge
 
 best_alpha = alphas[int(np.argmin(errors))]
 ridge = make_pipeline(prepare, Ridge(alpha=best_alpha))
@@ -202,6 +207,8 @@ boosting = HistGradientBoostingRegressor(
 try_model("Boosting", boosting, X_train_trees, comment="categories direct")
 
 # %% Task 6.1: Think like a buyer
+
+from sklearn.linear_model import Ridge
 
 new_columns = ["Total SF", "Bathrooms", "Age", "Since Remodel"]
 

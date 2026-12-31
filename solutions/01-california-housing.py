@@ -102,7 +102,8 @@ def evaluate(name, model, features):
         "RMSE": -scores["test_neg_root_mean_squared_error"].mean(),
         "R2": scores["test_r2"].mean(),
     }
-    print(name, {metric: round(float(value), 3) for metric, value in results[name].items()})
+    row = results[name]
+    print(f"{name}: MAE {row['MAE']:.3f}, RMSE {row['RMSE']:.3f}, R2 {row['R2']:.3f}")
 
 # %% Task 3.1: The baseline
 
@@ -148,7 +149,7 @@ for step in range(1, 1001):
     bias = bias - learning_rate * 2 * error.mean()
 
     if step in (1, 10, 100, 1000):
-        loss = (error**2).mean()
+        loss = ((weight * x_toy + bias - y_toy) ** 2).mean()
         print(f"step {step:4d}  loss {loss:9.5f}  weight {weight:.3f}  bias {bias:.3f}")
 
 # %% Task 5.1: Break it

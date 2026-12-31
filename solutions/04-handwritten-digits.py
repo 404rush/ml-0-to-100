@@ -94,6 +94,8 @@ plt.show()
 
 import time
 
+from sklearn.neighbors import KNeighborsClassifier
+
 most_common = np.bincount(y_train).argmax()
 print(f"Always {most_common}: {(y_val == most_common).mean():.3f}")
 

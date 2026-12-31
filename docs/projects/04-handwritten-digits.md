@@ -5,7 +5,7 @@ description: Read handwritten digits from images, first with nearest neighbours 
 
 # Project 4: Handwritten digits
 
-[Open in Colab](https://colab.research.google.com/github/404rush/ml-0-to-100/blob/main/notebooks/04-handwritten-digits.ipynb) · [Starter notebook](https://github.com/404rush/ml-0-to-100/blob/main/notebooks/04-handwritten-digits.ipynb) · [Solution notebook](https://github.com/404rush/ml-0-to-100/blob/main/solutions/04-handwritten-digits.ipynb)
+[Open in Colab](https://colab.research.google.com/github/404rush/ml-0-to-100/blob/main/notebooks/04-handwritten-digits.ipynb) · [Starter notebook](https://github.com/404rush/ml-0-to-100/blob/main/notebooks/04-handwritten-digits.ipynb) · [Solution notebook](https://github.com/404rush/ml-0-to-100/blob/main/solutions/04-handwritten-digits.ipynb) · [Solution as .py](https://github.com/404rush/ml-0-to-100/blob/main/solutions/04-handwritten-digits.py)
 
 | | |
 |---|---|
@@ -246,6 +246,8 @@ Some lean, some have a bar through the middle, some could be a 1. You could not 
 ```python
 import time
 
+from sklearn.neighbors import KNeighborsClassifier
+
 most_common = np.bincount(y_train).argmax()
 print(f"Always {most_common}: {(y_val == most_common).mean():.3f}")
 
@@ -439,6 +441,8 @@ for neurons in [20, 100, 300]:
 
 Score `best_network` on the test set. Then draw the confusion matrix. Which two digits are mixed up most often?
 
+Later steps use `predictions`, the answers for the test set.
+
 <details markdown="1">
 <summary>Hint</summary>
 
@@ -499,7 +503,7 @@ plt.show()
 
 ![Ten digits the network got wrong, most of them messy](../assets/figures/p04-mistakes.png)
 
-Some are hard for people too. Others are clear to you and still wrong for the network. It never learned what a stroke is. It only learned which pixels tend to be dark.
+Some are hard for people too. Others are clear to you and still wrong for the network, which knows nothing about strokes and only compares which pixels are dark.
 
 </details>
 

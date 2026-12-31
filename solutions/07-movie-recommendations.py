@@ -133,10 +133,10 @@ from sklearn.metrics.pairwise import cosine_similarity
 movie_similarity = cosine_similarity(train_liked.T)
 print(movie_similarity.shape)
 
-# %% Task 5.2: A "more like this" function
-
 titles = movies.set_index("movieId")["title"]
+print(titles[1])
 
+# %% Task 5.2: A "more like this" function
 
 def similar_movies(title_part, size=5):
     found = movies[movies["title"].str.contains(title_part, regex=False)]
@@ -165,8 +165,8 @@ evaluate("Item-based", item_scores, train_seen, validation)
 def user_based_scores(liked, neighbours):
     similarity = cosine_similarity(liked)
     np.fill_diagonal(similarity, 0)
-    limit = np.sort(similarity, axis=1)[:, -neighbours][:, None]
-    similarity = np.where(similarity >= limit, similarity, 0)
+    limit = np.sort(similarity, axis=1)[:, -neighbours]
+    similarity = np.where(similarity >= limit.reshape(-1, 1), similarity, 0)
     return similarity @ liked.toarray()
 
 

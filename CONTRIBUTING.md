@@ -40,3 +40,9 @@ The text at the top of `scripts/build_notebooks.py` explains how a page is read.
 - [ ] The text matches the numbers in the outputs
 - [ ] `mkdocs build --strict` passes
 - [ ] New data has a source and a licence in `data/README.md`
+
+## Publish your own copy
+
+1. Fork the repo. If your copy has another name or owner, run `python scripts/rename_repo.py owner/name`. It updates every link. Commit and push the changes.
+2. Open **Settings > Pages** and set **Source** to **GitHub Actions**.
+3. Run the *Site* workflow from the **Actions** tab, or push a change. On a fork, GitHub asks you to turn on workflows there first.

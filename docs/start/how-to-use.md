@@ -25,7 +25,7 @@ Each project has these files:
 |---|---|
 | `notebooks/...ipynb` | Starter notebook with the text and empty cells for your answers |
 | `solutions/...ipynb` | The same project with all answers and outputs |
-| `solutions/...py` | All the code in one plain Python file, for editors without notebooks |
+| `solutions/...py` | The answers in one plain Python file, for editors without notebooks |
 
 The links are at the top of each project page.
 
