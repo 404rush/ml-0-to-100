@@ -1,0 +1,292 @@
+"""Build the notebooks and .py files from the workbook pages.
+
+The Markdown in docs/projects is the only place the text and code live.
+Everything in notebooks/ and solutions/ is generated from it.
+
+    python scripts/build_notebooks.py             starter notebooks and .py files
+    python scripts/build_notebooks.py --run       also run every solution, save the
+                                                  solution notebooks, and refresh the
+                                                  Output blocks and figures in docs/
+    python scripts/build_notebooks.py --run 02    only project 02
+
+How a page is read:
+  - a ```python block is a code cell, run in page order
+  - a ```python block inside <details> with the summary "Solution" is the answer
+    to a task. The starter notebook gets an empty cell in its place
+  - a ```text title="Output" block after a code block holds what it prints
+  - an image from assets/figures after a code block is the chart it draws
+  - <!-- skip --> on the line before a block leaves it out of the notebooks
+  - <!-- file: app/app.py --> does the same and copies that file into the block
+"""
+
+import argparse
+import base64
+import os
+import re
+import sys
+from pathlib import Path
+
+import nbformat
+from nbformat.v4 import new_code_cell, new_markdown_cell, new_notebook
+
+ROOT = Path(__file__).resolve().parent.parent
+PAGES = ROOT / "docs" / "projects"
+REPO = "404rush/ml-0-to-100"
+OWNER, NAME = REPO.split("/")
+SITE = f"https://{OWNER}.github.io/{NAME}/"
+RAW_DATA = f"https://raw.githubusercontent.com/{REPO}/main/data/"
+
+FENCE = re.compile(r"^```(\w*)\s*(.*)$")
+FIGURE = re.compile(r"^!\[.*\]\(\.\./assets/figures/((?!p09-app)[\w.-]+)\)$")
+
+
+def read_blocks(text):
+    """Split a page into text, code, output, figure and details markers."""
+    lines = text.splitlines()
+    blocks = []
+    buffer = []
+    summary = None
+    skip = False
+    i = 0
+
+    def flush():
+        if "\n".join(buffer).strip():
+            blocks.append({"kind": "text", "body": "\n".join(buffer).strip("\n"), "summary": summary})
+        buffer.clear()
+
+    while i < len(lines):
+        line = lines[i]
+        fence = FENCE.match(line)
+        if line.startswith("<details"):
+            flush()
+            summary = re.sub("<.*?>", "", lines[i + 1]).strip()
+            i += 2
+            continue
+        if line.startswith("</details>"):
+            flush()
+            blocks.append({"kind": "end", "summary": summary})
+            summary = None
+            i += 1
+            continue
+        if line.strip() == "<!-- skip -->" or line.startswith("<!-- file:"):
+            skip = True
+            i += 1
+            continue
+        if fence:
+            start = i
+            i += 1
+            while not lines[i].startswith("```"):
+                i += 1
+            body = "\n".join(lines[start + 1 : i])
+            is_output = fence[1] == "text" and "Output" in fence[2]
+            if (fence[1] == "python" and not skip) or is_output:
+                flush()
+                blocks.append({"kind": "output" if is_output else "code", "body": body,
+                               "summary": summary, "start": start, "end": i})
+            else:
+                buffer.extend(lines[start : i + 1])
+            skip = False
+            i += 1
+            continue
+        figure = FIGURE.match(line)
+        if figure:
+            flush()
+            blocks.append({"kind": "figure", "file": figure[1], "summary": summary, "start": i, "end": i})
+            i += 1
+            continue
+        buffer.append(line)
+        i += 1
+    flush()
+    return blocks
+
+
+def copy_files(text):
+    """Fill the blocks marked <!-- file: ... --> with the current file."""
+    def fill(match):
+        body = (ROOT / match[1]).read_text(encoding="utf-8").rstrip("\n")
+        return f"<!-- file: {match[1]} -->\n{match[2]}\n{body}\n```"
+    return re.sub(r"<!-- file: (\S+) -->\n(```\w*)\n.*?```", fill, text, flags=re.S)
+
+
+def is_solution(block):
+    return (block["summary"] or "").startswith("Solution")
+
+
+def notebook_text(text):
+    """Prepare page text for a notebook: full links, and prices that stay prices."""
+    def swap(match):
+        target = match[1]
+        if re.match(r"^(https?:|#|mailto:)", target):
+            return match[0]
+        page = (PAGES / target.split("#")[0]).resolve().relative_to(ROOT / "docs")
+        anchor = "#" + target.split("#")[1] if "#" in target else ""
+        path = str(page)
+        if path.endswith(".md"):
+            path = "" if path == "index.md" else path[:-3] + "/"
+        return f"]({SITE}{path}{anchor})"
+    text = re.sub(r"\]\(([^)\s]+)\)", swap, text)
+    # Jupyter reads "$10 ... $" as a formula, so prices need a backslash
+    parts = re.split(r"(```.*?```|`[^`\n]*`)", text, flags=re.S)
+    parts[::2] = [re.sub(r"(?<![\\$])\$(?=\d)", r"\\$", part) for part in parts[::2]]
+    return "".join(parts)
+
+
+def drop_front_matter(text):
+    return re.sub(r"\A---\n.*?\n---\n", "", text, flags=re.S)
+
+
+def starter(blocks, page):
+    cells = []
+    placed = False
+    details = []
+    for block in blocks:
+        summary = block["summary"]
+        if summary and is_solution(block):
+            if block["kind"] == "code" and not placed:
+                cells.append(new_code_cell("# Your code here\n"))
+                placed = True
+            if block["kind"] == "end":
+                placed = False
+            continue
+        if summary:
+            if block["kind"] == "end":
+                body = "\n\n".join(details)
+                cells.append(new_markdown_cell(f"<details>\n<summary>{summary}</summary>\n\n{body}\n\n</details>"))
+                details = []
+            elif block["kind"] == "text":
+                details.append(notebook_text(block["body"]))
+            elif block["kind"] == "code":
+                details.append(f"```python\n{block['body']}\n```")
+            continue
+        if block["kind"] == "text":
+            cells.append(new_markdown_cell(notebook_text(block["body"])))
+        elif block["kind"] == "code":
+            cells.append(new_code_cell(block["body"]))
+    link = f"{SITE}projects/{page.stem}/"
+    note = (f"> This is the starter notebook. Write your code in the empty cells. "
+            f"The answers are in the [workbook page]({link}) and in the "
+            f"[solution notebook](https://github.com/{REPO}/blob/main/solutions/{page.stem}.ipynb).")
+    cells.insert(1, new_markdown_cell(note))
+    return cells
+
+
+def full(blocks):
+    cells = []
+    for number, block in enumerate(blocks):
+        if block["kind"] == "text":
+            body = notebook_text(block["body"])
+            if block["summary"]:
+                body = f"**{block['summary']}**\n\n{body}"
+            cells.append(new_markdown_cell(body))
+        elif block["kind"] == "code":
+            cell = new_code_cell(block["body"])
+            cell.metadata["block"] = number
+            cells.append(cell)
+    return cells
+
+
+def script(blocks, page):
+    parts = [f'"""Every code block from docs/projects/{page.name}, in order.\n\n'
+             f'Generated by scripts/build_notebooks.py. Edit the page, not this file.\n"""']
+    for block in blocks:
+        if block["kind"] == "text":
+            for heading in re.findall(r"^#{2,3} (.+)$", block["body"], flags=re.M):
+                parts.append(f"# %% {heading}")
+        elif block["kind"] == "code":
+            parts.append(block["body"])
+    return "\n\n".join(parts) + "\n"
+
+
+def notebook(cells):
+    for number, cell in enumerate(cells):
+        cell["id"] = f"cell-{number:03d}"
+    nb = new_notebook(cells=cells)
+    nb.metadata["kernelspec"] = {"display_name": "Python 3", "language": "python", "name": "python3"}
+    nb.metadata["language_info"] = {"name": "python"}
+    return nb
+
+
+def run(page, text, blocks):
+    from nbclient import NotebookClient
+
+    nb = notebook(full(blocks))
+    local = (ROOT / "data").as_posix() + "/"
+    for cell in nb.cells:
+        if cell.cell_type == "code":
+            cell.source = cell.source.replace(RAW_DATA, local)
+    prelude = ("import sys, matplotlib\n"
+               f"sys.path.insert(0, {str(ROOT / 'scripts')!r})\n"
+               "import offline\n"
+               "%matplotlib inline\n"
+               "matplotlib.rcParams['figure.dpi'] = 110\n")
+    nb.cells.insert(0, new_code_cell(prelude))
+    work = ROOT / ".build"
+    work.mkdir(exist_ok=True)
+    NotebookClient(nb, timeout=1800, kernel_name="python3",
+                   resources={"metadata": {"path": str(work)}}).execute()
+    nb.cells.pop(0)
+
+    lines = text.splitlines()
+    edits = []
+    problems = []
+    for cell in nb.cells:
+        if cell.cell_type != "code":
+            continue
+        cell.source = cell.source.replace(local, RAW_DATA)
+        number = cell.metadata.pop("block")
+        cell.metadata.pop("execution", None)
+        printed = "".join(o.text for o in cell.outputs if o.output_type == "stream" and o.name == "stdout")
+        noise = "".join(o.text for o in cell.outputs if o.output_type == "stream" and o.name == "stderr")
+        charts = [o.data["image/png"] for o in cell.outputs if "image/png" in o.get("data", {})]
+        if noise:
+            problems.append(f"{page.stem}, block at line {blocks[number]['start'] + 1}: {noise.strip()[:300]}")
+        for after in blocks[number + 1 : number + 4]:
+            if after["kind"] in ("text", "code", "end"):
+                break
+            if after["kind"] == "figure":
+                if not charts:
+                    problems.append(f"{page.stem}: no chart for {after['file']}")
+                    continue
+                target = ROOT / "docs" / "assets" / "figures" / after["file"]
+                target.write_bytes(base64.b64decode(charts.pop(0)))
+            if after["kind"] == "output":
+                clean = "\n".join(part.rstrip() for part in printed.rstrip().splitlines())
+                edits.append((after["start"], after["end"], clean))
+    for start, end, body in sorted(edits, reverse=True):
+        lines[start + 1 : end] = body.splitlines()
+    page.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    nbformat.write(nb, ROOT / "solutions" / f"{page.stem}.ipynb")
+    return problems
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("only", nargs="*", help="project numbers, for example 02 05")
+    parser.add_argument("--run", action="store_true", help="run the solutions and refresh the outputs")
+    args = parser.parse_args()
+
+    problems = []
+    for page in sorted(PAGES.glob("[0-9][0-9]-*.md")):
+        if args.only and page.stem[:2] not in args.only:
+            continue
+        text = copy_files(page.read_text(encoding="utf-8"))
+        page.write_text(text, encoding="utf-8")
+        blocks = read_blocks(drop_front_matter(text))
+        nbformat.write(notebook(starter(blocks, page)), ROOT / "notebooks" / f"{page.stem}.ipynb")
+        (ROOT / "solutions" / f"{page.stem}.py").write_text(script(blocks, page), encoding="utf-8")
+        if args.run:
+            print("running", page.stem, flush=True)
+            front = len(text) - len(drop_front_matter(text))
+            head, body = text[:front], text[front:]
+            body_blocks = read_blocks(body)
+            found = run(page, body, body_blocks)
+            page.write_text(head + page.read_text(encoding="utf-8"), encoding="utf-8")
+            problems += found
+    for problem in problems:
+        print("WARNING", problem)
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    os.environ.setdefault("PYTHONWARNINGS", "default")
+    sys.exit(main())
