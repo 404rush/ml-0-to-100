@@ -1,0 +1,100 @@
+site_name: ML 0 to 100
+site_description: Learn machine learning by building eleven projects, with every answer included.
+site_author: rush
+site_url: https://404rush.github.io/ml-0-to-100/
+repo_url: https://github.com/404rush/ml-0-to-100
+repo_name: 404rush/ml-0-to-100
+edit_uri: edit/main/docs/
+copyright: Made by <a href="https://github.com/404rush">Arush Giri</a> <span class="boat" title="rush">﹏𓊝﹏</span>
+
+theme:
+  name: material
+  language: en
+  logo: assets/brand/logo.svg
+  favicon: assets/brand/favicon.svg
+  icon:
+    repo: fontawesome/brands/github
+  font:
+    text: IBM Plex Sans
+    code: IBM Plex Mono
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+  features:
+    - content.code.copy
+    - navigation.footer
+    - navigation.sections
+    - navigation.top
+    - search.highlight
+    - search.suggest
+    - toc.follow
+
+plugins:
+  - search
+
+extra_css:
+  - https://cdn.jsdelivr.net/npm/@fontsource/noto-sans-egyptian-hieroglyphs@5.1.1/egyptian-hieroglyphs-400.css
+  - assets/css/extra.css
+
+extra_javascript:
+  - assets/js/mathjax.js
+  - https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js
+  - assets/js/progress.js
+
+markdown_extensions:
+  - attr_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.arithmatex:
+      generic: true
+  - pymdownx.highlight
+  - pymdownx.superfences
+  - pymdownx.tasklist:
+      custom_checkbox: true
+      clickable_checkbox: true
+
+validation:
+  links:
+    anchors: warn
+    absolute_links: warn
+    unrecognized_links: warn
+
+nav:
+  - Home: index.md
+  - Start here:
+      - "Setup 1: Google Colab": start/setup-colab.md
+      - "Setup 2: your own computer": start/setup-local.md
+      - How to use the workbooks: start/how-to-use.md
+      - Fix common problems: start/fix-it.md
+  - Projects:
+      - 0. Penguins: projects/00-penguins.md
+      - 1. California housing: projects/01-california-housing.md
+      - 2. Customer churn: projects/02-customer-churn.md
+      - 3. Spam messages: projects/03-spam-messages.md
+      - 4. Handwritten digits: projects/04-handwritten-digits.md
+      - 5. Bike rentals: projects/05-bike-rentals.md
+      - 6. Credit risk: projects/06-credit-risk.md
+      - 7. Movie recommendations: projects/07-movie-recommendations.md
+      - 8. Ames house prices: projects/08-ames-houses.md
+      - 9. A churn app: projects/09-churn-app.md
+      - 10. On your own: projects/10-capstone.md
+  - Theory:
+      - The basics: theory/ml-basics.md
+      - Metrics: theory/metrics.md
+      - Models: theory/models.md
+      - Glossary: theory/glossary.md
+  - What comes next: next.md
