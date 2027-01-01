@@ -44,6 +44,7 @@ Read the last line of the error first. Then look for it here.
 | `could not convert string to float` | A text column went into the model. Encode it first |
 | `Input X contains NaN` | Fill the gaps in the pipeline |
 | `Reshape your data` | The model wants a table. Use `X[["column"]]` with double brackets, or `X.iloc[[0]]` for one row |
+| `FutureWarning` or `DeprecationWarning` | Your code works. A later version of the library will change something, and the message says what to write instead |
 | `ConvergenceWarning` | Scale the features, or raise `max_iter` |
 | `Found unknown categories` | A new category appeared. Use `handle_unknown="ignore"` in the encoder |
 | A score of 0.99 on the first try | Search for leakage. Look for the target, or something made from it, among the features |

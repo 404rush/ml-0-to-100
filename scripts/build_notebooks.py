@@ -20,6 +20,9 @@ How a page is read:
   - <!-- cells: A | B --> gives the starter notebook a heading and an empty cell for each part
   - text and code between <!-- answers --> and <!-- end answers --> stay out of the starter
 
+Exit code 2 means that a warning needs attention. Notices about changes in future
+library versions are printed and do not count as a failure.
+
 A task has to name everything from its answer that later code relies on. The script
 checks this and prints a warning for each name that is missing.
 """
@@ -42,6 +45,9 @@ REPO = "404rush/ml-0-to-100"
 OWNER, NAME = REPO.split("/")
 SITE = f"https://{OWNER}.github.io/{NAME}/"
 RAW_DATA = f"https://raw.githubusercontent.com/{REPO}/main/data/"
+
+# A library says that something will change in a later version. The code still works.
+CHANGES_AHEAD = {"FutureWarning", "DeprecationWarning", "PendingDeprecationWarning"}
 
 FENCE = re.compile(r"^```(\w*)\s*(.*)$")
 FIGURE = re.compile(r"^!\[.*\]\(\.\./assets/figures/((?!p09-app)[\w.-]+)\)$")
@@ -343,13 +349,14 @@ def run(page, text, blocks):
     nb.cells.insert(0, new_code_cell(prelude))
     work = ROOT / ".build"
     work.mkdir(exist_ok=True)
-    NotebookClient(nb, timeout=1800, kernel_name="python3",
+    NotebookClient(nb, timeout=1800, kernel_name="python3", extra_arguments=["--log-level=ERROR"],
                    resources={"metadata": {"path": str(work)}}).execute()
     nb.cells.pop(0)
 
     lines = text.splitlines()
     edits = []
     problems = []
+    notices = []
     for cell in nb.cells:
         if cell.cell_type != "code":
             continue
@@ -360,7 +367,13 @@ def run(page, text, blocks):
         noise = "".join(o.text for o in cell.outputs if o.output_type == "stream" and o.name == "stderr")
         charts = [o.data["image/png"] for o in cell.outputs if "image/png" in o.get("data", {})]
         if noise:
-            problems.append(f"{page.stem}, block at line {blocks[number]['start'] + 1}: {noise.strip()[:300]}")
+            place = f"{page.stem}, block at line {blocks[number]['start'] + 1}"
+            kinds = set(re.findall(r"(\w+Warning): ", noise))
+            if kinds and kinds <= CHANGES_AHEAD:
+                message = re.search(r"\w+Warning: .+", noise)[0]
+                notices.append(f"{place}: {message[:300]}")
+            else:
+                problems.append(f"{place}: {noise.strip()[:300]}")
         for after in blocks[number + 1 : number + 4]:
             if after["kind"] in ("text", "code", "end"):
                 break
@@ -377,7 +390,7 @@ def run(page, text, blocks):
         lines[start + 1 : end] = body.splitlines()
     page.write_text("\n".join(lines) + "\n", encoding="utf-8")
     nbformat.write(nb, ROOT / "solutions" / f"{page.stem}.ipynb")
-    return problems
+    return problems, notices
 
 
 def main():
@@ -387,6 +400,7 @@ def main():
     args = parser.parse_args()
 
     problems = []
+    notices = []
     for page in sorted(PAGES.glob("[0-9][0-9]-*.md")):
         if args.only and page.stem[:2] not in args.only:
             continue
@@ -401,12 +415,17 @@ def main():
             front = len(text) - len(drop_front_matter(text))
             head, body = text[:front], text[front:]
             body_blocks = read_blocks(body)
-            found = run(page, body, body_blocks)
+            found, soon = run(page, body, body_blocks)
             page.write_text(head + page.read_text(encoding="utf-8"), encoding="utf-8")
             problems += found
+            notices += soon
+    # On GitHub, "::notice::" puts the line on the page of the run
+    prefix = "::notice::" if os.environ.get("GITHUB_ACTIONS") else "NOTICE "
+    for notice in notices:
+        print(prefix + notice)
     for problem in problems:
         print("WARNING", problem)
-    return 1 if problems else 0
+    return 2 if problems else 0
 
 
 if __name__ == "__main__":

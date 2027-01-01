@@ -392,6 +392,8 @@ Evaluate these three and print a table with all results. Each one changes a sing
 
 `C` controls how freely the model may use large weights. A small `C` keeps weights small (more regularisation), a large `C` lets the model follow the training data more closely.
 
+From scikit-learn 1.10 on, this setting is called `alpha`, and it is the other way round: `alpha` is 1 divided by `C`. If you see a `FutureWarning` about `C`, write `alpha=1/30` in place of `C=30`. The results are the same.
+
 </details>
 
 <details markdown="1">

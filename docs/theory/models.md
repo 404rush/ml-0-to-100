@@ -35,7 +35,7 @@ $$
 p = \frac{1}{1 + e^{-(w_1 x_1 + w_2 x_2 + \dots + b)}}
 $$
 
-A sum of 0 gives 0.5. In scikit-learn the setting is `C`, which works the other way round from `alpha`: a small `C` is strict. Its probabilities are usually close to calibrated.
+A sum of 0 gives 0.5. In scikit-learn the setting is `C`, which works the other way round from `alpha`: a small `C` is strict. Version 1.10 replaces it with `alpha`, which is 1 divided by `C`. Its probabilities are usually close to calibrated.
 
 ## Decision tree
 

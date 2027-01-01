@@ -1,7 +1,7 @@
 name: Run all projects
 
-# Runs every solution from top to bottom with the newest library versions,
-# once a month and whenever a project changes.
+# On a push: every solution with the versions from requirements.txt, as a reader has them.
+# Once a month: the same with the newest versions, to see early what will change.
 on:
   schedule:
     - cron: "23 4 3 * *"
@@ -9,6 +9,11 @@ on:
     branches: [main]
     paths: ["docs/projects/**", "scripts/**", "data/**", "app/**", "requirements.txt"]
   workflow_dispatch:
+    inputs:
+      newest:
+        description: Use the newest library versions
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -24,8 +29,18 @@ jobs:
           python-version: "3.13"
           cache: pip
       - run: pip install -r requirements.txt -r requirements-site.txt
-      - name: Run the projects, with a second try in case a data server is down
-        run: python scripts/build_notebooks.py --run || (sleep 300 && python scripts/build_notebooks.py --run)
+      - name: Take the newest libraries for the monthly run
+        if: github.event_name == 'schedule' || inputs.newest
+        run: pip install --upgrade scikit-learn pandas numpy scipy matplotlib seaborn
+      - name: Run the projects
+        run: |
+          # Try again only after a crash, in case a data server was down
+          python scripts/build_notebooks.py --run || {
+            code=$?
+            [ "$code" -eq 1 ] || exit "$code"
+            sleep 120
+            python scripts/build_notebooks.py --run
+          }
       - name: Show which printed numbers changed
         if: always()
         run: |
