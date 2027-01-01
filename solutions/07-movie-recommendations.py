@@ -122,7 +122,7 @@ popularity_scores = np.tile(likes_per_movie, (len(user_ids), 1))
 evaluate("Popularity", popularity_scores, train_seen, validation)
 
 best = pd.Series(likes_per_movie, index=movie_ids).nlargest(5)
-print(movies.set_index("movieId").loc[best.index, "title"].to_string(index=False))
+print(*movies.set_index("movieId").loc[best.index, "title"], sep="\n")
 
 # %% Day 5: Similar movies
 

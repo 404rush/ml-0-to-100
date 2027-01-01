@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block extrahead %}
+  {{ super() }}
+  {# The site used to follow the system setting, and browsers that visited then still have that stored. Forget it once, so light is the default for everyone. A choice made with the button has no media query and is kept. #}
+  <script>
+    (function () {
+      try {
+        var saved = __md_get("__palette");
+        if (saved && saved.color && saved.color.media) localStorage.removeItem(__md_scope.pathname + ".__palette");
+      } catch (e) { /* storage is off */ }
+    })();
+  </script>
+{% endblock %}

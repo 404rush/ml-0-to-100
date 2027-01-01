@@ -276,15 +276,15 @@ popularity_scores = np.tile(likes_per_movie, (len(user_ids), 1))
 evaluate("Popularity", popularity_scores, train_seen, validation)
 
 best = pd.Series(likes_per_movie, index=movie_ids).nlargest(5)
-print(movies.set_index("movieId").loc[best.index, "title"].to_string(index=False))
+print(*movies.set_index("movieId").loc[best.index, "title"], sep="\n")
 ```
 
 ```text title="Output"
 Popularity {'precision@10': 0.036, 'recall@10': 0.058, 'hit rate@10': 0.223, 'variety': 91.0}
 Shawshank Redemption, The (1994)
-             Forrest Gump (1994)
-             Pulp Fiction (1994)
-              Matrix, The (1999)
+Forrest Gump (1994)
+Pulp Fiction (1994)
+Matrix, The (1999)
 Silence of the Lambs, The (1991)
 ```
 

@@ -53,10 +53,11 @@ for k in [1, 3, 5, 15]:
 
 from sklearn.datasets import fetch_openml
 
-mnist = fetch_openml("mnist_784", version=1, as_frame=False, parser="auto")
+mnist = fetch_openml("mnist_784", version=1, as_frame=False,
+                     parser="pandas", read_csv_kwargs={"dtype": "int64"})
 
 pixels = mnist.data
-labels = mnist.target.astype(int)
+labels = mnist.target
 
 print(pixels.shape, labels.shape)
 print("Pixel values from", pixels.min(), "to", pixels.max())

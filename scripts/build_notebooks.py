@@ -20,6 +20,7 @@ How a page is read:
   - <!-- cells: A | B --> gives the starter notebook a heading and an empty cell for each part
   - text and code between <!-- answers --> and <!-- end answers --> stay out of the starter
 
+Exit code 1 means that a project crashed. The others still run.
 Exit code 2 means that a warning needs attention. Notices about changes in future
 library versions are printed and do not count as a failure.
 
@@ -37,6 +38,7 @@ import sys
 from pathlib import Path
 
 import nbformat
+from nbclient.exceptions import CellExecutionError
 from nbformat.v4 import new_code_cell, new_markdown_cell, new_notebook
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -399,6 +401,8 @@ def main():
     parser.add_argument("--run", action="store_true", help="run the solutions and refresh the outputs")
     args = parser.parse_args()
 
+    github = bool(os.environ.get("GITHUB_ACTIONS"))
+    crashes = []
     problems = []
     notices = []
     for page in sorted(PAGES.glob("[0-9][0-9]-*.md")):
@@ -415,17 +419,24 @@ def main():
             front = len(text) - len(drop_front_matter(text))
             head, body = text[:front], text[front:]
             body_blocks = read_blocks(body)
-            found, soon = run(page, body, body_blocks)
+            try:
+                found, soon = run(page, body, body_blocks)
+            except CellExecutionError as error:
+                print(error, flush=True)
+                crashes.append(f"{page.stem} crashed: {error.ename}: {str(error.evalue)[:300]}")
+                continue
             page.write_text(head + page.read_text(encoding="utf-8"), encoding="utf-8")
             problems += found
             notices += soon
     # On GitHub, "::notice::" puts the line on the page of the run
-    prefix = "::notice::" if os.environ.get("GITHUB_ACTIONS") else "NOTICE "
+    prefix = "::notice::" if github else "NOTICE "
     for notice in notices:
         print(prefix + notice)
     for problem in problems:
-        print("WARNING", problem)
-    return 2 if problems else 0
+        print(("::warning::" if github else "WARNING ") + problem)
+    for crash in crashes:
+        print(("::error::" if github else "CRASH ") + crash)
+    return 1 if crashes else 2 if problems else 0
 
 
 if __name__ == "__main__":

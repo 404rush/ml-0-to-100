@@ -9,6 +9,7 @@ copyright: Made by <a href="https://github.com/404rush">Arush Giri</a> <span cla
 
 theme:
   name: material
+  custom_dir: overrides
   language: en
   logo: assets/brand/logo.svg
   favicon: assets/brand/favicon.svg
@@ -18,15 +19,13 @@ theme:
     text: IBM Plex Sans
     code: IBM Plex Mono
   palette:
-    - media: "(prefers-color-scheme: light)"
-      scheme: default
+    - scheme: default
       primary: custom
       accent: custom
       toggle:
         icon: material/weather-night
         name: Switch to dark mode
-    - media: "(prefers-color-scheme: dark)"
-      scheme: slate
+    - scheme: slate
       primary: custom
       accent: custom
       toggle:
@@ -46,12 +45,14 @@ plugins:
 
 extra_css:
   - https://cdn.jsdelivr.net/npm/@fontsource/noto-sans-egyptian-hieroglyphs@5.1.1/egyptian-hieroglyphs-400.css
+  - https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-condensed@6.0.2/latin-600.css
   - assets/css/extra.css
 
 extra_javascript:
   - assets/js/mathjax.js
   - https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js
   - assets/js/progress.js
+  - assets/js/penguins.js
 
 markdown_extensions:
   - attr_list
@@ -61,7 +62,8 @@ markdown_extensions:
       permalink: true
   - pymdownx.arithmatex:
       generic: true
-  - pymdownx.highlight
+  - pymdownx.highlight:
+      pygments_lang_class: true
   - pymdownx.superfences
   - pymdownx.tasklist:
       custom_checkbox: true

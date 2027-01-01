@@ -152,10 +152,11 @@ These images are easy. MNIST is the classic set: 70,000 digits written by Americ
 ```python
 from sklearn.datasets import fetch_openml
 
-mnist = fetch_openml("mnist_784", version=1, as_frame=False, parser="auto")
+mnist = fetch_openml("mnist_784", version=1, as_frame=False,
+                     parser="pandas", read_csv_kwargs={"dtype": "int64"})
 
 pixels = mnist.data
-labels = mnist.target.astype(int)
+labels = mnist.target
 
 print(pixels.shape, labels.shape)
 print("Pixel values from", pixels.min(), "to", pixels.max())
@@ -166,7 +167,7 @@ print("Pixel values from", pixels.min(), "to", pixels.max())
 Pixel values from 0 to 255
 ```
 
-The download takes from a few seconds to a few minutes. scikit-learn keeps a copy for next time. The labels arrive as text such as `"5"`, so `astype(int)` turns them into numbers.
+The download takes from a few seconds to a few minutes. scikit-learn keeps a copy for next time. `read_csv_kwargs` tells pandas that every value in the file is a whole number. Without it, some versions read the labels as text such as `"5"`, and others stop with an error.
 
 ### Three parts
 

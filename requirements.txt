@@ -1,9 +1,11 @@
 # Everything the projects need. Install with: python -m pip install -r requirements.txt
-numpy>=2.0
-pandas>=2.2
-scipy>=1.13
-matplotlib>=3.8
-seaborn>=0.13.2
+# The upper limits are the newest versions that all projects were run with. A newer one can
+# break a project, and the monthly run on GitHub shows when it is time to raise them.
+numpy>=2.0,<2.7
+pandas>=2.2,<3.2
+scipy>=1.13,<1.19
+matplotlib>=3.8,<3.12
+seaborn>=0.13.2,<0.14
 # 1.10 renames a setting that Project 3 uses, and older versions do not know the new name
 scikit-learn>=1.6,<1.10
 joblib>=1.4

@@ -33,6 +33,7 @@ Read the last line of the error first. Then look for it here.
 | You see | What to do |
 |---|---|
 | `HTTPError 403` from `fetch_california_housing` | The server refuses the download now and then. Use the copy in this repo, as shown on [Day 1](../projects/01-california-housing.md#day-1-load-and-inspect) |
+| `expected string or bytes-like object, got 'int'` from `fetch_openml` | Your pandas is newer than your scikit-learn expects. Load the data as shown on [Day 3](../projects/04-handwritten-digits.md#day-3-mnist), with `read_csv_kwargs` |
 | `URLError` or `ConnectionError` | No internet, or a firewall. All data files except MNIST and Ames are in the `data/` folder. Replace the address with the path, such as `../data/penguins.csv` |
 | `CERTIFICATE_VERIFY_FAILED` on macOS | Open the Python folder in Applications and double-click `Install Certificates.command` |
 | `KeyError: 'some column'` | A typing mistake in the name. Print `df.columns` and compare |

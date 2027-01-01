@@ -43,6 +43,7 @@ The [setup guide](docs/start/setup-local.md) goes through this step by step, for
 
 ```
 docs/          the website: projects, setup, theory
+overrides/     small changes to the website theme
 notebooks/     starter notebooks with empty cells for your answers
 solutions/     the same projects solved, as notebooks with outputs and as .py files
 data/          the datasets, with sources and licences

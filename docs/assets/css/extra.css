@@ -1,83 +1,255 @@
-/* Same blue and typeface as Pocket ML, its companion site. */
-:root {
-  --md-primary-fg-color: #1f77b4;
+/* Colours.
+   Blue, orange and green are the first three colours of a matplotlib chart,
+   so the site uses the same ones as the charts inside the projects.
+   Blue: links and solutions. Orange: things to do. Green: done. */
+:root,
+[data-md-color-scheme="default"] {
+  --ink: #17222d;
+  --ink-soft: #4d5b68;
+  --paper: #ffffff;
+  --band: #eaf2f8;
+  --panel: #f4f7fa;
+  --rule: #d5dee6;
+  --blue: #17609a;
+  --orange: #a84e00;
+  --green: #1d7a2b;
+  --task: #fdf0e1;
+  --on-blue: #ffffff;
+
+  --md-primary-fg-color: var(--blue);
   --md-primary-fg-color--light: #4a93c7;
-  --md-primary-fg-color--dark: #17609a;
-  --md-accent-fg-color: #c25e00;
-  --md-typeset-a-color: #17609a;
+  --md-primary-fg-color--dark: #104a78;
+  --md-primary-bg-color: var(--on-blue);
+  --md-accent-fg-color: var(--orange);
+  --md-accent-bg-color: #ffffff;
+  --md-typeset-a-color: var(--blue);
+
+  --md-default-bg-color: var(--paper);
+  --md-default-fg-color: var(--ink);
+  --md-default-fg-color--light: var(--ink-soft);
+  --md-typeset-color: var(--ink);
+  --md-code-bg-color: var(--panel);
+  --md-code-fg-color: #24313d;
+  --md-code-hl-comment-color: #5a6875;
+  --md-code-hl-operator-color: #4d5b68;
+  --md-code-hl-punctuation-color: #4d5b68;
+  --md-code-hl-variable-color: #24313d;
+  --md-code-hl-generic-color: #4d5b68;
+  --md-code-hl-string-color: #1d7a2b;
+  --md-code-hl-number-color: #b3301f;
+  --md-code-hl-keyword-color: #2f55b5;
+  --md-code-hl-function-color: #8a3ea0;
+  --md-code-hl-constant-color: #5e46b8;
+  --md-code-hl-special-color: #b3245c;
+
+  --md-footer-bg-color: var(--band);
+  --md-footer-bg-color--dark: var(--band);
+  --md-footer-fg-color: var(--ink);
+  --md-footer-fg-color--light: var(--ink-soft);
+  --md-footer-fg-color--lighter: var(--ink-soft);
 }
+
 [data-md-color-scheme="slate"] {
-  --md-hue: 212;
-  --md-primary-fg-color: #1b2733;
-  --md-primary-fg-color--dark: #141c25;
-  --md-typeset-a-color: #7fbce6;
-  --md-accent-fg-color: #ffa351;
+  --md-hue: 210;
+  --ink: #e3e9ee;
+  --ink-soft: #a3b1bd;
+  --paper: #151c23;
+  --band: #1d2731;
+  --panel: #1f2933;
+  --rule: #33404c;
+  --blue: #86c0e9;
+  --orange: #ffb066;
+  --green: #7fce88;
+  --task: #33291f;
+  --on-blue: #10212f;
+
+  --md-primary-fg-color: var(--blue);
+  --md-primary-fg-color--light: #a9d3f0;
+  --md-primary-fg-color--dark: #5ea3d3;
+  --md-primary-bg-color: var(--on-blue);
+  --md-accent-fg-color: var(--orange);
+  --md-accent-bg-color: #2a1a08;
+  --md-typeset-a-color: var(--blue);
+
+  --md-default-bg-color: var(--paper);
+  --md-default-fg-color: var(--ink);
+  --md-default-fg-color--light: var(--ink-soft);
+  --md-typeset-color: var(--ink);
+  --md-code-bg-color: var(--panel);
+  --md-code-fg-color: #dbe3ea;
+  --md-code-hl-comment-color: #9dabb7;
+  --md-code-hl-operator-color: #b4c0ca;
+  --md-code-hl-punctuation-color: #b4c0ca;
+  --md-code-hl-variable-color: #dbe3ea;
+  --md-code-hl-generic-color: #b4c0ca;
+  --md-code-hl-string-color: #8fd39a;
+  --md-code-hl-number-color: #ff9d8f;
+  --md-code-hl-keyword-color: #9dbcff;
+  --md-code-hl-function-color: #dca6ec;
+  --md-code-hl-constant-color: #bfb0ff;
+  --md-code-hl-special-color: #ff9cbf;
+
+  --md-footer-bg-color: var(--band);
+  --md-footer-bg-color--dark: var(--band);
+  --md-footer-fg-color: var(--ink);
+  --md-footer-fg-color--light: var(--ink-soft);
+  --md-footer-fg-color--lighter: var(--ink-soft);
 }
 
+:root { --heading: "IBM Plex Sans Condensed", "IBM Plex Sans", "Arial Narrow", sans-serif; }
+
+/* Header, menu and footer */
+.md-header { color: var(--ink); background: var(--paper); border-bottom: 1px solid var(--rule); }
+.md-header--shadow { box-shadow: none; }
+.md-header__title { font-family: var(--heading); font-size: 1rem; }
+.md-search__form { background: var(--panel); border: 1px solid var(--rule); border-radius: 4px; box-shadow: none; }
+.md-search__form:hover { background: var(--band); }
+.md-search__input, .md-search__input::placeholder, .md-search__input + .md-search__icon { color: var(--ink-soft); }
+[data-md-toggle="search"]:checked ~ .md-header .md-search__input { color: var(--ink); }
+@media (max-width: 76.2344em) {
+  .md-nav--primary .md-nav__title[for="__drawer"], .md-nav__source { color: var(--ink); background: var(--band); }
+}
+.md-nav__link--active, .md-nav__item .md-nav__link--active { font-weight: 700; }
+.md-footer { border-top: 1px solid var(--rule); }
+.md-top { color: var(--ink); background: var(--paper); border: 1px solid var(--rule); box-shadow: none; }
+.boat { font-family: "Noto Sans Egyptian Hieroglyphs", var(--md-text-font-family), sans-serif; }
+
+/* Text */
 .md-typeset { font-size: 0.8rem; line-height: 1.65; }
-.md-typeset h1 { font-weight: 600; color: var(--md-default-fg-color); letter-spacing: -0.01em; }
-.md-typeset h2 { font-weight: 600; margin-top: 2.2em; }
-.md-typeset h3 { font-weight: 600; }
-.md-typeset table:not([class]) { font-size: 0.72rem; }
-.md-typeset table:not([class]) th { min-width: 0; }
+.md-typeset h1, .md-typeset h2, .md-typeset h3 { font-family: var(--heading); font-weight: 600; letter-spacing: 0; color: var(--ink); text-wrap: balance; }
+.md-content__inner h1 { font-size: 2.1rem; line-height: 1.12; margin-bottom: 0.9rem; }
+.md-content__inner h2 { font-size: 1.45rem; line-height: 1.2; margin: 2.6rem 0 0.8rem; padding-top: 0.7rem; border-top: 2px solid var(--ink); }
+.md-content__inner h3 { font-size: 1.08rem; line-height: 1.3; margin: 1.9rem 0 0.6rem; }
+.md-typeset hr { border-color: var(--rule); }
+.md-typeset hr:has(+ h2) { display: none; }
+.md-content .md-typeset :is(p, li, td) a:not(.md-button, .headerlink) { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+.md-typeset :is(a, summary, button, input):focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
 
-/* Charts keep a white background so that they stay readable in dark mode. */
-.md-typeset img[src*="figures/"] {
-  display: block;
-  margin: 1.2em auto;
-  padding: 0.5rem;
-  background: #fff;
-  border: 1px solid var(--md-default-fg-color--lightest);
-  border-radius: 6px;
-}
+/* Buttons */
+.md-typeset .md-button { padding: 0.55em 1.3em; border-width: 2px; border-radius: 4px; }
+.md-typeset .md-button--primary { color: var(--on-blue); }
 
-/* Hints and answers */
-.md-typeset details { font-size: 0.76rem; box-shadow: none; }
-.md-typeset details > summary { font-weight: 600; }
+/* A task to do, so that it stands out while you scroll */
+.md-typeset h3[id^="task-"] { padding: 0.45rem 0.7rem; background: var(--task); border-radius: 4px; }
 
-/* The Colab link at the top of a project */
-.md-typeset a[href^="https://colab.research.google.com/github/"] {
-  display: inline-block;
-  padding: 0.15em 0.7em;
-  border-radius: 4px;
-  background: #17609a;
-  color: #fff;
-  font-weight: 500;
-}
-.md-typeset a[href^="https://colab.research.google.com/github/"]:hover { background: #104a78; }
-
-/* Printed output looks different from code you type */
-.md-typeset .language-text.highlight > pre > code,
-.md-typeset .language-text .highlight code { background: transparent; }
-.md-typeset .language-text { border-left: 3px solid var(--md-primary-fg-color--light); background: var(--md-code-bg-color); }
-.md-typeset .language-text .filename + pre { margin-top: 0; }
-.md-typeset .language-text .filename { background: transparent; border: 0; font-size: 0.62rem; opacity: 0.8; padding-bottom: 0; }
-
-/* Home page */
-.hero { max-width: 40rem; padding: 1.5rem 0 1rem; }
-.hero h1 { margin-bottom: 0.4em; font-size: 2rem; line-height: 1.15; }
-.hero p { font-size: 0.95rem; max-width: 34rem; }
-.hero .md-button { margin: 0 0.4rem 0.5rem 0; }
-.hero h1 { text-wrap: balance; }
-.path ul { list-style: none; margin: 0; padding: 0; }
-.path .path-level { margin: 1.6em 0 0.2em; color: var(--md-default-fg-color--light); font-weight: 600; }
-/* The facts table at the top of a project has no header text */
+/* Tables */
+.md-typeset table:not([class]) { font-size: 0.72rem; border: 1px solid var(--rule); border-radius: 4px; background: transparent; }
+.md-typeset table:not([class]) th { min-width: 0; background: var(--panel); }
+.md-typeset table:not([class]) :is(th, td) { padding: 0.55em 0.9em; border-color: var(--rule); }
+/* The facts at the top of a project: the header row has no text */
+.md-typeset table:not([class]):has(thead th:empty) { border: 0; }
 .md-typeset table:not([class]):has(thead th:empty) thead { display: none; }
+.md-typeset table:not([class]):has(thead th:empty) td { padding: 0.5em 1.2em 0.5em 0; font-size: 0.76rem; }
+.md-typeset table:not([class]):has(thead th:empty) td:first-child { color: var(--ink-soft); white-space: nowrap; }
 
-.md-typeset .path ul { margin-left: 0; }
-.md-typeset .path ul li {
-  display: grid;
-  grid-template-columns: 2.4rem 1fr auto;
-  column-gap: 0.4rem;
-  align-items: baseline;
-  margin: 0 !important;
-  padding: 0.7rem 0;
-  border-top: 1px solid var(--md-default-fg-color--lightest);
+/* The notebook links under a project's title */
+.md-typeset h1 + p:has(> a[href*="colab.research.google.com/github/"]) { display: flex; flex-wrap: wrap; gap: 0.4rem; font-size: 0; }
+.md-typeset h1 + p:has(> a[href*="colab.research.google.com/github/"]) a:not(.x, .y) { padding: 0.35em 0.9em; font-size: 0.72rem; font-weight: 700; text-decoration: none; border: 1px solid var(--rule); border-radius: 4px; }
+.md-typeset h1 + p a[href*="colab.research.google.com/github/"] { color: var(--on-blue); background: var(--blue); border-color: var(--blue) !important; }
+.md-typeset h1 + p:has(> a[href*="colab.research.google.com/github/"]) a:hover { color: var(--md-accent-bg-color); background: var(--orange); border-color: var(--orange) !important; }
+
+/* Hints, solutions and questions. Closed they are one quiet line, open they are a panel. */
+.md-typeset details { --tone: var(--ink-soft); margin: 0.7rem 0; padding: 0 0.8rem; font-size: 0.78rem; background: transparent; border: 1px solid var(--rule); border-radius: 4px; box-shadow: none; }
+.md-typeset details.is-hint { --tone: var(--orange); }
+.md-typeset details.is-solution { --tone: var(--blue); }
+.md-typeset details[open] { border-color: var(--tone); }
+.md-typeset details:focus-within { box-shadow: none; }
+.md-typeset details:not(.x) > summary { margin: 0 -0.8rem; padding: 0.5rem 2rem 0.5rem 0.8rem; font-weight: 700; color: var(--ink); background: transparent; }
+.md-typeset details:is(.is-hint, .is-solution) > summary { color: var(--tone); }
+.md-typeset details > summary:hover { background: var(--panel); }
+.md-typeset details > summary::before { display: none; }
+.md-typeset details > summary::after { top: 0.6rem; color: var(--tone); }
+
+/* Code, and what the code prints */
+.md-typeset pre > code { border-radius: 4px; }
+.md-clipboard, .md-code__button { color: var(--ink-soft); }
+.md-typeset .language-text:has(.filename) { background: transparent; border: 1px solid var(--rule); border-radius: 4px; }
+.md-typeset .language-text:has(.filename) .filename { margin: 0; padding: 0.5em 1.18em 0; font-size: 0.66rem; color: var(--ink-soft); background: transparent; border: 0; }
+.md-typeset .language-text:has(.filename) pre { margin: 0; }
+.md-typeset .language-text:has(.filename) pre > code { background: transparent; }
+
+/* Charts keep a white background, because the text talks about their colours.
+   In dark mode they are a little dimmer. */
+.md-typeset img[src*="figures/"] { display: block; margin: 1.2em auto; padding: 0.5rem; background: #fff; border: 1px solid var(--rule); border-radius: 4px; }
+[data-md-color-scheme="slate"] .md-typeset img[src*="figures/"] { filter: brightness(0.88); }
+
+/* Checklists */
+.md-typeset .task-words { cursor: pointer; }
+.md-typeset [type="checkbox"]:not(:checked) + .task-list-indicator::before { background: transparent; border: 2px solid var(--ink-soft); border-radius: 50%; -webkit-mask-image: none; mask-image: none; }
+.md-typeset [type="checkbox"]:checked + .task-list-indicator::before { background-color: var(--green); }
+
+/* Home page: the band at the top */
+.md-main__inner:has(.hero) { margin-top: 0; }
+.md-content__inner:has(.hero) { padding-top: 0; }
+.md-content__inner:has(.hero)::before { display: none; }
+.hero { display: grid; gap: 1.6rem 2.6rem; align-items: center; padding: 2rem 0; background: var(--band); box-shadow: 0 0 0 100vmax var(--band); clip-path: inset(0 -100vmax); }
+.md-typeset .hero h1 { margin: 0 0 1rem; font-size: 2.5rem; line-height: 1.06; }
+.hero-text > p { max-width: 27rem; font-size: 0.92rem; }
+.hero .md-button { margin: 0.3rem 0.4rem 0.2rem 0; font-size: 0.8rem; background: var(--paper); }
+.md-typeset .hero .md-button--primary { background: var(--blue); }
+.md-typeset .hero .md-button:is(:hover, :focus) { background: var(--orange); }
+
+/* Home page: the penguin chart */
+.game { min-width: 0; padding: 0.8rem 1rem; background: var(--paper); border: 1px solid var(--rule); border-radius: 4px; }
+.game p { margin: 0; }
+.game .game-title { font: 600 1rem/1.3 var(--heading); }
+.game .result { min-height: 3em; font-size: 0.72rem; line-height: 1.5; color: var(--ink-soft); }
+.game .score { margin-right: 0.3em; font: 600 1rem/1 var(--heading); color: var(--ink); }
+.game.solved .score { color: var(--green); }
+.game svg { display: block; width: 100%; height: auto; margin: 0.4rem 0; overflow: visible; }
+.game text { font-family: var(--md-text-font-family); font-size: 13px; fill: var(--ink-soft); }
+.game .axis { font-size: 14px; }
+.game .name { font-size: 16px; font-weight: 700; pointer-events: none; paint-order: stroke; stroke: var(--paper); stroke-width: 4px; stroke-linejoin: round; }
+.game .grid { stroke: var(--rule); stroke-width: 1; }
+.game .area { opacity: 0.13; }
+.game :is(.area, .dot, .name).Adelie { fill: var(--blue); }
+.game :is(.area, .dot, .name).Chinstrap { fill: var(--orange); }
+.game :is(.area, .dot, .name).Gentoo { fill: var(--green); }
+.game .dot { fill-opacity: 0.75; }
+.game .dot.wrong { fill-opacity: 0.25; stroke: var(--ink); stroke-width: 1.3; }
+.game .cut { touch-action: none; outline: none; }
+.game .cut.bill { cursor: ew-resize; }
+.game .cut.flipper { cursor: ns-resize; }
+.game .grab { stroke: transparent; stroke-width: 34; }
+.game .line { stroke: var(--ink); stroke-width: 2.5; }
+.game .knob { fill: var(--paper); stroke: var(--ink); stroke-width: 2.5; }
+.game .cut:hover .knob { fill: var(--task); }
+.game .cut:focus-visible .knob { fill: var(--orange); stroke-width: 4; }
+
+/* Home page: the projects, in order along one line */
+.path { margin-top: 1rem; }
+.md-typeset .level { display: grid; gap: 0 2.6rem; }
+.md-typeset .level h2 { margin: 1.6rem 0 0; padding: 0; border: 0; font-size: 1.25rem; }
+.md-typeset .level ul { margin: 0; padding: 0; list-style: none; }
+.md-typeset .level li { --share: 0%; position: relative; display: grid; grid-template-columns: 2.6rem 1fr auto; gap: 0 0.7rem; margin: 0; padding: 0.7rem 0; }
+.md-typeset .level li::before { position: absolute; top: 0; bottom: 0; left: calc(1.3rem - 1px); width: 2px; content: ""; background: var(--rule); }
+.md-typeset .level:first-child li:first-child::before { top: 1.5rem; }
+.md-typeset .level:last-child li:last-child::before { bottom: auto; height: 1.5rem; }
+.level .num { position: relative; grid-row: 1 / span 2; display: grid; place-items: center; width: 2.6rem; height: 2.6rem; font: 600 1.15rem/1 var(--heading); color: var(--blue); border-radius: 50%; background: radial-gradient(circle closest-side, var(--paper) calc(100% - 3px), transparent calc(100% - 2px)), conic-gradient(var(--green) var(--share), var(--rule) 0); }
+.md-typeset .level li a { grid-column: 2; font-size: 0.92rem; font-weight: 700; }
+.level .desc { grid-column: 2; max-width: 36rem; text-wrap: pretty; color: var(--ink-soft); }
+.level .time { grid-column: 3; grid-row: 1; font-size: 0.72rem; color: var(--ink-soft); text-align: right; white-space: nowrap; }
+.level .progress { grid-column: 3; grid-row: 2; font-size: 0.72rem; font-weight: 700; color: var(--green); text-align: right; white-space: nowrap; }
+.level .is-done .num { color: var(--paper); background: var(--green); }
+.how > p { max-width: 36rem; }
+
+@media (min-width: 60em) {
+  .hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); }
+  .md-typeset .level { grid-template-columns: 11rem 1fr; padding-top: 0; }
+  .md-typeset .level h2 { margin-top: 1.25rem; }
+  .how { margin-left: 13.6rem; }
 }
-.path .num { font: 600 1.25rem/1 var(--md-code-font-family); color: var(--md-typeset-a-color); }
-.path li a { grid-column: 2; font-weight: 600; font-size: 0.88rem; }
-.path .desc { grid-column: 2; }
-.path .progress { grid-column: 3; grid-row: 1; font-size: 0.7rem; color: var(--md-default-fg-color--light); white-space: nowrap; }
-.path .progress.is-done { color: #2ca02c; font-weight: 600; }
-
-.boat { font-family: "Noto Sans Egyptian Hieroglyphs", var(--md-text-font-family), sans-serif; opacity: 0.75; }
+@media (max-width: 44.9em) {
+  .hero { padding: 1.4rem 0; }
+  .md-typeset .hero h1 { font-size: 1.9rem; }
+  .game { padding: 0.7rem; }
+  .game text { font-size: 17px; }
+  .game .axis { font-size: 18px; }
+  .game .name { font-size: 21px; }
+  .game .tick { font-size: 16px; }
+  .game .knob { r: 13px; }
+  .md-content__inner h1 { font-size: 1.7rem; }
+  .md-typeset .level li { grid-template-columns: 2.6rem 1fr; }
+  .level .num { grid-row: 1 / span 4; }
+  .level :is(.time, .progress) { grid-column: 2; grid-row: auto; text-align: left; }
+}
